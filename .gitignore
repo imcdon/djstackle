@@ -1,0 +1,27 @@
+# Database / app secrets (never commit — repo is public)
+includes/shop-config.php
+includes/db.config.php
+**/mail-config.php
+.env
+.env.*
+*.local.php
+
+# Local shop data
+data/
+*.sqlite
+*.sqlite-*
+
+# Local / debug
+node_modules/
+_raw/
+debug-*.log
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+*.swp
+*~
