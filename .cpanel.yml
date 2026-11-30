@@ -1,0 +1,16 @@
+---
+# cPanel Git Version Control deployment (Reclaim).
+# Document root for djstackle.com should match DEPLOYPATH.
+# No --delete: preserves server-only shop-config.php, data/, .well-known.
+deployment:
+  tasks:
+    - export DEPLOYPATH=$HOME/public_html/
+    - /bin/mkdir -p $DEPLOYPATH
+    - /bin/mkdir -p $DEPLOYPATH/data
+    - /bin/mkdir -p $DEPLOYPATH/.well-known
+    - /usr/bin/rsync -a --exclude='.git' --exclude='.gitignore' --exclude='.cpanel.yml' --exclude='.cursor' --exclude='node_modules' --exclude='_raw' --exclude='includes/shop-config.php' --exclude='data' --exclude='*.log' --exclude='debug-*.log' --exclude='.well-known' ./ $DEPLOYPATH
+    - /bin/chmod 755 $DEPLOYPATH
+    - /bin/chmod 755 $DEPLOYPATH/data
+    - /bin/chmod 644 $DEPLOYPATH/.htaccess 2>/dev/null || true
+    - /usr/bin/find $DEPLOYPATH -type d -exec /bin/chmod 755 {} \;
+    - /usr/bin/find $DEPLOYPATH -type f -exec /bin/chmod 644 {} \;

@@ -38,12 +38,14 @@ Also ignored: `data/`, `*.sqlite`, `.env`, logs.
 
 ## Reclaim hosting
 
-1. cPanel → add `djstackle.com` (+ `www`).
-2. Set **document root** to the clone root (folder with `index.php` and `shared/shop`).
-3. Clone or pull this GitHub repo into that directory (cPanel Git Version Control, or SSH `git pull`).
-4. Create server-only `includes/shop-config.php`.
+1. cPanel → add `djstackle.com` (+ `www`). Document root should be `$HOME/public_html` (matches `.cpanel.yml`).
+2. cPanel → **Git Version Control** → clone `https://github.com/imcdon/djstackle.git` (clone folder is separate from `public_html`).
+3. Click **Deploy** (needs committed `.cpanel.yml` on the checked-out branch; no uncommitted changes on the server clone).
+4. After first deploy, create server-only `public_html/includes/shop-config.php` from the example (rsync never overwrites it).
 5. Note Reclaim **nameservers** and/or account **A-record IP**.
 6. After DNS resolves: AutoSSL / Let’s Encrypt.
+
+If Deploy fails with “valid .cpanel.yml” / “uncommitted changes”: Update from Remote on the server clone, discard local edits there, then Deploy again.
 
 ## Ecwid DNS cutover (keep Ecwid as registrar)
 

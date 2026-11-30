@@ -5,10 +5,10 @@ Complete these in order after the code is on Reclaim.
 
 ## 1. Reclaim cPanel
 
-- [ ] Add domain `djstackle.com` (+ `www`)
-- [ ] Document root = clone of this repo (folder with `index.php` and `shared/shop/`)
-- [ ] Clone/pull: `https://github.com/imcdon/djstackle.git`
-- [ ] Copy `includes/shop-config.example.php` → `includes/shop-config.php` (server only)
+- [ ] Add domain `djstackle.com` (+ `www`); docroot = `$HOME/public_html`
+- [ ] Git Version Control → clone `https://github.com/imcdon/djstackle.git` → **Deploy** (needs `.cpanel.yml` on `main`)
+- [ ] If Deploy errors: Update from Remote, ensure no local uncommitted changes on the clone, Deploy again
+- [ ] Copy `includes/shop-config.example.php` → `includes/shop-config.php` under **public_html** (server only; not overwritten by deploy)
 - [ ] Fill Square production + SMTP (`djstackle20@gmail.com` App Password)
 - [ ] Change `admin_password_hash`
 - [ ] Set `site_url` = `https://djstackle.com`
