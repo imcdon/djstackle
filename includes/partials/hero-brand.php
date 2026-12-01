@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use Webstar\Shop\Helpers;
+
+/** @var string $chip_free_jig_slug */
+$heroJigHref = url('product/?slug=' . rawurlencode($chip_free_jig_slug ?? 'chip-free-walleye-jigs-2-pack'));
 ?>
 <section class="hero-brand" aria-label="DJ's Tackle">
   <div class="hero-brand__media" aria-hidden="true">
@@ -24,10 +27,10 @@ use Webstar\Shop\Helpers;
       width="220"
       height="224"
     >
-    <h1 class="hero-brand__title">Chip-free jigs for the Detroit River</h1>
-    <p class="hero-brand__lead">Hand-painted walleye tackle from our Sterling Heights workshop — ready for the D, St. Clair, and Erie.</p>
+    <h1 class="hero-brand__title">Home of the Chip-Free Jig</h1>
+    <p class="hero-brand__lead">Hand-painted walleye jigs from our Sterling Heights workshop — chip-resistant paint for the D, St. Clair, and Erie.</p>
     <div class="hero-brand__actions">
-      <a class="btn btn-primary" href="<?= Helpers::e(url('shop/')) ?>">Shop tackle</a>
+      <a class="btn btn-primary" href="<?= Helpers::e($heroJigHref) ?>">Shop Chip-Free Jigs</a>
       <a class="btn btn-secondary" href="<?= Helpers::e($phone_href) ?>">Call Jeff</a>
     </div>
   </div>

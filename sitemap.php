@@ -20,9 +20,13 @@ $urls = [
 ];
 
 foreach ($shopCatalog->search(['per_page' => 200])['items'] as $p) {
+    $slug = (string) ($p['slug'] ?? '');
+    $priority = ($slug === ($chip_free_jig_slug ?? '') || $slug === ($chip_free_jig_slug_legacy ?? ''))
+        ? '0.95'
+        : '0.8';
     $urls[] = [
-        'loc' => absolute_url('product/?slug=' . rawurlencode($p['slug'])),
-        'priority' => '0.8',
+        'loc' => absolute_url('product/?slug=' . rawurlencode($slug)),
+        'priority' => $priority,
     ];
 }
 

@@ -13,6 +13,10 @@ RewriteRule ^ https://djstackle.com%{REQUEST_URI} [L,R=301]
 
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
 
+# Chip-Free product rename: preserve old Square-derived slug
+RewriteCond %{QUERY_STRING} (^|&)slug=walleye-jigs-2-pack(&|$) [NC]
+RewriteRule ^product/?$ product/?slug=chip-free-walleye-jigs-2-pack [R=301,L,QSD]
+
 # Apple Pay domain verification (no extension)
 RewriteRule ^\.well-known/apple-developer-merchantid-domain-association$ .well-known/apple-developer-merchantid-domain-association [L]
 

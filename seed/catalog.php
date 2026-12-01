@@ -12,7 +12,7 @@ declare(strict_types=1);
  *   2. 'price_by' => ['OptionName' => ['Value' => cents]]
  *   3. 'price_cents'
  *
- * Consumed by: bin/seed-local.php, shared/shop/bin/seed-sandbox.php,
+ * Consumed by: bin/seed-local.php, ../shared/shop/bin/seed-sandbox.php,
  *              bin/export-products-csv.php, bin/set-inventory.php
  */
 
@@ -99,9 +99,9 @@ $cdn = 'https://d2j6dbq0eux0bg.cloudfront.net/images/100207139';
 return [
     [
         'key' => 'walleye-jigs',
-        'name' => 'Walleye Jigs (2 pack)',
+        'name' => 'Chip-Free Walleye Jigs (2 pack)',
         'category' => 'Walleye Jigs',
-        'description' => "Hand-poured walleye jigs with chip-resistant paint and razor-sharp hooks. Sold in 2-packs. Pick your weight and color.",
+        'description' => "DJ's Tackle Chip-Free Walleye Jigs — hand-painted with our chip-resistant technique for Great Lakes walleye. Sold in 2-packs; pick weight and color. If paint chips under normal use, we replace it (extreme heavy wear excluded).",
         'local_image' => $jigColorImages['Antifreeze'],
         'images' => [
             "$cdn/products/642715698/4276142471.jpg",

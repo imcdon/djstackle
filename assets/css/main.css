@@ -231,6 +231,16 @@ body.show-modal-open { overflow: hidden; }
   .brand-logo { height: 52px; }
 }
 
+/* —— Chip-Free story block —— */
+.chip-free-story {
+  background: color-mix(in srgb, var(--steel) 8%, transparent);
+}
+.chip-free-story__inner {
+  max-width: 42rem;
+}
+.chip-free-story .about-block-actions {
+  margin-top: 1rem;
+}
 /* —— Brand hero (full-bleed) —— */
 .hero-brand {
   position: relative;

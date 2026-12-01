@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 
 declare(strict_types=1);
 
@@ -8,9 +8,13 @@ require_once __DIR__ . '/staging-gate.php';
 $site_name = "DJ's Tackle";
 $site_domain = 'djstackle.com';
 $site_url = 'https://djstackle.com';
-$site_tagline = 'Your one stop shop for jigs, Arctic Spinners, stinger hooks, bottom bouncers, crawler harnesses, and plastics';
-$site_description = "DJ's Tackle — chip-free jig heads, durable plastics, River Ready boxes, stinger hooks, bottom bouncers, and Arctic Spinners. Family-owned in Sterling Heights, MI.";
+$site_tagline = 'Home of the Chip-Free Jig — plus River Ready boxes, Arctic Spinners, hooks, and plastics';
+$site_description = "DJ's Tackle is the home of the Chip-Free Jig — hand-painted walleye jig heads from Sterling Heights, MI. River Ready boxes, stinger hooks, bottom bouncers, and Arctic Spinners.";
 $company_name = "DJ's Tackle LLC";
+
+/** Flagship product slug after Square rename (legacy: walleye-jigs-2-pack). */
+$chip_free_jig_slug = 'chip-free-walleye-jigs-2-pack';
+$chip_free_jig_slug_legacy = 'walleye-jigs-2-pack';
 
 $phone = '(810) 627-9974';
 $phone_href = 'tel:+18106279974';

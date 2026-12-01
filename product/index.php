@@ -63,6 +63,7 @@ $og_image = product_image_url($product);
 if (!str_starts_with($og_image, 'http')) {
     $og_image = absolute_url(ltrim(str_replace(url(), '', $og_image), '/'));
 }
+$og_type = 'product';
 $canonical_path = '/product/?slug=' . rawurlencode($product['slug']);
 $body_class = 'product-page';
 $body_attrs = 'data-product-id="' . Helpers::e($product['id']) . '"';
@@ -213,6 +214,7 @@ foreach ($variations as $v) {
 
 <?php
 $custom_color_slugs = [
+    'chip-free-walleye-jigs-2-pack',
     'walleye-jigs-2-pack',
     'river-ready-box',
     'crawler-harness-colorado-blade',

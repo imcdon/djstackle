@@ -6,8 +6,8 @@ require dirname(__DIR__) . '/includes/config.php';
 
 use Webstar\Shop\Helpers;
 
-$page_title = "About | DJ's Tackle";
-$page_description = "DJ's Tackle was created by fishermen for fishermen — a family-owned LLC in Sterling Heights, MI.";
+$page_title = "About | Home of the Chip-Free Jig | DJ's Tackle";
+$page_description = "DJ's Tackle is the home of the Chip-Free Jig — family-owned in Sterling Heights, MI. Hand-painted walleye tackle for Great Lakes anglers.";
 $canonical_path = '/about/';
 require dirname(__DIR__) . '/includes/header.php';
 ?>
@@ -97,7 +97,11 @@ require dirname(__DIR__) . '/includes/header.php';
       </figure>
     </div>
   </div>
+</section>
 
+<?php require dirname(__DIR__) . '/includes/partials/chip-free-story.php'; ?>
+
+<section class="section about-block">
   <div class="container">
     <?php require dirname(__DIR__) . '/includes/partials/about-brand-cards.php'; ?>
   </div>

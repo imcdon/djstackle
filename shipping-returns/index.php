@@ -27,6 +27,8 @@ require dirname(__DIR__) . '/includes/header.php';
     <li>Return shipping covered by us when we ask you to send the item back</li>
   </ul>
   <p>Contact us at <?= Helpers::e($email) ?> or <?= Helpers::e($phone) ?> with your Square receipt (or order details) and a brief description of the problem. Photos help when you have them. We process refunds in Square and fulfill replacements from the <strong>Square Dashboard</strong>.</p>
+  <h2>Chip-Free Jig replacement</h2>
+  <p>DJ's Tackle is the home of the Chip-Free Jig. Our hand-painting technique is built to resist chipping. If paint <strong>chips under normal use</strong>, we will <strong>replace</strong> the jig at no charge. Wear from <strong>clear, extreme heavy use</strong> is not covered. Reach out with your receipt and photos when you can.</p>
   <h2>Sales tax</h2>
   <p>Michigan sales tax (6%) is applied by Square on eligible orders.</p>
 </div></section>

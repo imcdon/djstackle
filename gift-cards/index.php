@@ -7,7 +7,7 @@ require dirname(__DIR__) . '/includes/config.php';
 use Webstar\Shop\Helpers;
 
 $page_title = "Gift Cards | DJ's Tackle";
-$page_description = "DJ's Tackle eGift cards — let them pick jigs, River Ready boxes, and walleye tackle. Buy online; redeem at checkout.";
+$page_description = "DJ's Tackle eGift cards — Chip-Free Walleye Jigs, River Ready boxes, and walleye tackle. Buy online; redeem at checkout.";
 $canonical_path = '/gift-cards/';
 $og_image = absolute_url('assets/img/gift-card.jpg');
 $giftUrl = $shopConfig->giftCardPurchaseUrl;

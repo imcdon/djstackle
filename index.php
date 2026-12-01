@@ -12,12 +12,41 @@ $featured = $shopCatalog->search(['per_page' => 6, 'sort' => 'featured']);
 $reviews = Reviews::make($shopConfig)->latestApproved(4);
 $seo = Seo::make($shopConfig);
 
-$page_title = "DJ's Tackle | Walleye Jigs & River Ready Boxes";
+$page_title = "DJ's Tackle | Home of the Chip-Free Jig";
 $page_description = $site_description;
 $body_class = 'home';
 $canonical_path = '/';
 $og_image = absolute_url('assets/img/hero-home.jpg');
-$json_ld = [$seo->organizationJsonLd()];
+$json_ld = [
+    $seo->organizationJsonLd() + [
+        'description' => $site_description,
+        'slogan' => 'Home of the Chip-Free Jig',
+    ],
+    [
+        '@context' => 'https://schema.org',
+        '@type' => 'WebSite',
+        'name' => $site_name,
+        'url' => $site_url,
+        'description' => $site_description,
+    ],
+    [
+        '@context' => 'https://schema.org',
+        '@type' => 'LocalBusiness',
+        'name' => $company_name,
+        'url' => $site_url,
+        'description' => $site_description,
+        'telephone' => $phone,
+        'email' => $email,
+        'address' => [
+            '@type' => 'PostalAddress',
+            'addressLocality' => $address['city'],
+            'addressRegion' => $address['region'],
+            'postalCode' => $address['postal_code'],
+            'addressCountry' => $address['country'],
+        ],
+        'slogan' => 'Home of the Chip-Free Jig',
+    ],
+];
 
 require __DIR__ . '/includes/header.php';
 ?>
@@ -51,7 +80,7 @@ require __DIR__ . '/includes/header.php';
     <div class="about-block-copy about-hero-copy">
       <p class="about-kicker">Sterling Heights, Michigan · Est. 2020</p>
       <h2>Family owned. Hand crafted. USA made.</h2>
-      <p>DJ's Tackle was founded in 2020 by Dawn and Jeff Campbell — the D and J in DJ's Tackle — with one goal: high-quality custom tackle for Walleye anglers in the Great Lakes area.</p>
+      <p>DJ's Tackle was founded in 2020 by Dawn and Jeff Campbell — the D and J in DJ's Tackle — with one goal: high-quality custom tackle for Walleye anglers in the Great Lakes area. We are the home of the Chip-Free Jig.</p>
       <p>Founded in Sterling Heights, Michigan, we serve customers online around the USA, and our customers that buy from the stores we supply.</p>
       <p>We offer premium Walleye fishing tackle, as well as custom ordering. Anglers with a particular color in mind or custom quantities can place a custom order by calling Jeff, or sending us an email through the <a href="<?= Helpers::e(url('contact/')) ?>">contact form</a>.</p>
       <p>All of our products are made by hand right here in Sterling Heights. Our goal is to provide quality baits and lures for customers fishing the Detroit River, St. Clair River, Lake St. Clair, Lake Erie, and surrounding Great Lakes and tributaries.</p>

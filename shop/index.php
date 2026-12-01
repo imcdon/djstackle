@@ -22,8 +22,8 @@ $categories = $shopCatalog->categories();
 $weights = $shopCatalog->weightLabels();
 $totalPages = max(1, (int) ceil($result['total'] / $result['per_page']));
 
-$page_title = "Shop | DJ's Tackle";
-$page_description = 'Browse walleye jigs, River Ready boxes, stinger hooks, bottom bouncers, crawler harnesses, and Arctic Spinners.';
+$page_title = "Shop Chip-Free Jigs | DJ's Tackle";
+$page_description = "Shop Chip-Free Walleye Jigs, River Ready boxes, stinger hooks, bottom bouncers, crawler harnesses, and Arctic Spinners from DJ's Tackle.";
 $canonical_path = '/shop/';
 require dirname(__DIR__) . '/includes/header.php';
 ?>
