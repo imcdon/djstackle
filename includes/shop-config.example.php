@@ -29,6 +29,7 @@ return [
     'owner_email_cc' => [
         'dawn.campbell@team-rehab.com',
         'jcampbell2806@gmail.com',
+        'ian@webstarbusinessservices.com',
     ],
     'support_phone' => '(810) 627-9974',
 
