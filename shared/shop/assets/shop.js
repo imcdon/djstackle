@@ -244,16 +244,20 @@
       applyVariation(v || null);
     }
 
-    let lastOptionPick = 0;
+    // Only ignore the duplicate pointerup+click pair for the SAME option.
+    // A global debounce was blocking quick picks of a second option group in Chrome.
+    let lastOptionEventKey = '';
+    let lastOptionEventAt = 0;
     function selectOption(btn) {
       if (!btn || !picker.contains(btn)) return;
       const name = btn.getAttribute('data-option-name');
       const value = btn.getAttribute('data-option-value');
       if (!name) return;
-      // Debounce pointerup+click double fire.
+      const key = name + '\0' + value;
       const now = Date.now();
-      if (now - lastOptionPick < 350) return;
-      lastOptionPick = now;
+      if (key === lastOptionEventKey && now - lastOptionEventAt < 400) return;
+      lastOptionEventKey = key;
+      lastOptionEventAt = now;
       current[name] = value;
       // Keep flat option groups open; collapse classic dropdowns after a pick.
       if (!picker.classList.contains('option-groups--flat')) {
@@ -266,13 +270,6 @@
       refresh();
     }
 
-    // pointerup is more reliable than click inside <details> on mobile.
-    picker.addEventListener('pointerup', (e) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      const btn = e.target.closest('[data-option-name]');
-      if (!btn) return;
-      selectOption(btn);
-    });
     picker.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-option-name]');
       if (!btn) return;
