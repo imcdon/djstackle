@@ -60,14 +60,38 @@ $footer_links = [
 /** Fishing-show popup: true = show on every page load while designing; false = once per browser (localStorage). */
 $fishing_show_modal_every_visit = false;
 
-/** Retailers that carry DJ's Tackle — edit name + location; optional url for maps or store site */
+/** Retailers that carry DJ's Tackle — name + address; url opens store site / Maps / show page */
 $retail_stores = [
-    ['name' => "Frank's Great Outdoors", 'location' => 'Linwood, MI'],
-    ['name' => 'Shoreline Bait & Tackle', 'location' => 'Detroit, MI'],
-    ['name' => "Toddy's Bait & Tackle", 'location' => 'St. Clair Shores, MI'],
-    ['name' => 'Bottom Dollar Bait', 'location' => 'Monroe, MI'],
-    ['name' => 'Snoozies Bait & Tackle', 'location' => 'Chesterfield, MI'],
-    ['name' => 'Hot Spot Bait & Tackle', 'location' => 'Trenton, MI'],
+    [
+        'name' => "Jay's Marine Hardware",
+        'location' => '207 Water St, Port Huron, MI 48060',
+        'url' => 'https://www.jaysmarine.com/',
+    ],
+    [
+        'name' => "Moe's Bait Shop",
+        'location' => '14712 E Jefferson Ave, Detroit, MI 48215',
+        'url' => 'https://www.facebook.com/MoesBaitShop',
+    ],
+    [
+        'name' => 'Lakes Area Bait Shop',
+        'location' => '2600 Benstein Rd, Wolverine Lake, MI 48390',
+        'url' => 'https://www.lakesareabaitshop.com/',
+    ],
+    [
+        'name' => "Wellman's Party & Bait",
+        'location' => '910 S State St, Oscoda, MI 48750',
+        'url' => 'https://www.facebook.com/wellmansparty',
+    ],
+    [
+        'name' => 'Mid Ohio Sporting Goods',
+        'location' => '8447 Township Rd 652, Millersburg, OH 44654',
+        'url' => 'https://www.google.com/maps/search/?api=1&query=Mid+Ohio+Sporting+Goods+8447+Township+Rd+652+Millersburg+OH+44654',
+    ],
+    [
+        'name' => 'Ultimate Fishing Show – Detroit',
+        'location' => 'Vibe Credit Union Showplace, 46100 Grand River Ave, Novi, MI 48347',
+        'url' => 'https://showspan.com/ufd/',
+    ],
 ];
 
 $shop_config_file = __DIR__ . '/shop-config.php';

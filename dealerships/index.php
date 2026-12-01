@@ -115,7 +115,7 @@ require dirname(__DIR__) . '/includes/header.php';
   <div class="container">
     <?php
     $retail_stores_heading = 'Outfitters we supply';
-    $retail_stores_lead = "These bait shops and tackle retailers carry DJ's Tackle — ask for us by name on your next visit.";
+    $retail_stores_lead = "These bait shops, retailers, and the Novi fishing show carry DJ's Tackle — ask for us by name.";
     require dirname(__DIR__) . '/includes/partials/retail-stores-marquee.php';
     ?>
   </div>

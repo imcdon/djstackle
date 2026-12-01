@@ -1323,8 +1323,8 @@ body.show-modal-open { overflow: hidden; }
   flex: 0 0 auto;
   display: grid;
   gap: .2rem;
-  min-width: 12.5rem;
-  max-width: 16rem;
+  min-width: 14.5rem;
+  max-width: 19rem;
   padding: .75rem 1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);

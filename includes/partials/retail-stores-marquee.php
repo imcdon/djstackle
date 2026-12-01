@@ -11,7 +11,7 @@ if ($retail_stores === []) {
 }
 
 $retail_stores_heading = $retail_stores_heading ?? 'Find us in these stores';
-$retail_stores_lead = $retail_stores_lead ?? 'Pick up DJ\'s Tackle at bait shops and retailers across southeast Michigan.';
+$retail_stores_lead = $retail_stores_lead ?? 'Pick up DJ\'s Tackle at bait shops, retailers, and the Novi fishing show.';
 
 $render_store = static function (array $store): void {
     $name = (string) ($store['name'] ?? '');
