@@ -31,7 +31,8 @@ $heroJigHref = url('product/?slug=' . rawurlencode($chip_free_jig_slug ?? 'chip-
     <p class="hero-brand__lead">Hand-painted walleye jigs from our Sterling Heights workshop — chip-resistant paint for the D, St. Clair, and Erie.</p>
     <div class="hero-brand__actions">
       <a class="btn btn-primary" href="<?= Helpers::e($heroJigHref) ?>">Shop Chip-Free Jigs</a>
-      <a class="btn btn-secondary" href="<?= Helpers::e($phone_href) ?>">Call Jeff</a>
+      <a class="btn btn-secondary" href="<?= Helpers::e(url('contact/')) ?>">Contact form</a>
+      <a class="btn btn-secondary" href="<?= Helpers::e($phone_href) ?>">Call us</a>
     </div>
   </div>
 </section>

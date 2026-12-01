@@ -68,7 +68,7 @@ $custom_color_lead = 'Love a color that we don’t have available? We’ll make 
 
       <div class="custom-color-actions">
         <a class="btn btn-primary" href="<?= Helpers::e(url('contact/')) ?>">Request a mix</a>
-        <a class="btn btn-secondary" href="<?= Helpers::e($phone_href) ?>">Call Jeff</a>
+        <a class="btn btn-secondary" href="<?= Helpers::e($phone_href) ?>">Call us</a>
       </div>
     </div>
   </div>

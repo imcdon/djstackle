@@ -89,7 +89,7 @@ require __DIR__ . '/includes/header.php';
       <div class="about-block-actions">
         <a class="btn btn-primary" href="<?= Helpers::e(url('shop/')) ?>">Shop tackle</a>
         <a class="btn btn-secondary" href="<?= Helpers::e(url('about/')) ?>">More about us</a>
-        <a class="btn btn-secondary" href="<?= Helpers::e($phone_href) ?>">Call Jeff</a>
+        <a class="btn btn-secondary" href="<?= Helpers::e($phone_href) ?>">Call us</a>
       </div>
     </div>
   </div>
