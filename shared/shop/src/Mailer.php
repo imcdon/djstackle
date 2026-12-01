@@ -17,10 +17,28 @@ final class Mailer
         return new self($config);
     }
 
-    public function send(string $to, string $subject, string $htmlBody, ?string $textBody = null): bool
+    /**
+     * @param list<string> $cc
+     */
+    public function send(string $to, string $subject, string $htmlBody, ?string $textBody = null, array $cc = []): bool
     {
         if ($to === '') {
             return false;
+        }
+
+        $ccAddrs = [];
+        $toLower = strtolower(trim($to));
+        $seen = [$toLower => true];
+        foreach ($cc as $addr) {
+            if (!is_string($addr)) {
+                continue;
+            }
+            $normalized = strtolower(trim($addr));
+            if ($normalized === '' || isset($seen[$normalized]) || !filter_var($normalized, FILTER_VALIDATE_EMAIL)) {
+                continue;
+            }
+            $seen[$normalized] = true;
+            $ccAddrs[] = $normalized;
         }
 
         // Demo / local: write to data/mail.log when SMTP is not configured
@@ -29,10 +47,12 @@ final class Mailer
             if (!is_dir($logDir)) {
                 @mkdir($logDir, 0775, true);
             }
+            $ccPart = $ccAddrs !== [] ? ' CC:' . implode(',', $ccAddrs) : '';
             $entry = sprintf(
-                "[%s] TO:%s SUBJECT:%s\n%s\n\n",
+                "[%s] TO:%s%s SUBJECT:%s\n%s\n\n",
                 date('c'),
                 $to,
+                $ccPart,
                 $subject,
                 $textBody ?? strip_tags($htmlBody)
             );
@@ -51,6 +71,9 @@ final class Mailer
             $mail->SMTPSecure = (string) ($this->config->smtp['secure'] ?? PHPMailer::ENCRYPTION_STARTTLS);
             $mail->setFrom($this->config->mailFrom, $this->config->mailFromName);
             $mail->addAddress($to);
+            foreach ($ccAddrs as $ccAddr) {
+                $mail->addCC($ccAddr);
+            }
             $mail->Subject = $subject;
             $mail->isHTML(true);
             $mail->Body = $htmlBody;
@@ -66,6 +89,15 @@ final class Mailer
             );
             return false;
         }
+    }
+
+    public function sendOwnerNotification(string $subject, string $htmlBody, ?string $textBody = null): bool
+    {
+        $to = trim($this->config->ownerEmail !== '' ? $this->config->ownerEmail : $this->config->siteEmail);
+        if ($to === '') {
+            return false;
+        }
+        return $this->send($to, $subject, $htmlBody, $textBody, $this->config->ownerEmailCc);
     }
 
     public function magicLink(string $email, string $url): void
@@ -121,13 +153,9 @@ final class Mailer
      */
     public function ownerNewOrder(array $order): void
     {
-        $to = trim($this->config->ownerEmail !== '' ? $this->config->ownerEmail : $this->config->siteEmail);
-        if ($to === '') {
-            return;
-        }
         $number = (string) ($order['order_number'] ?? '');
         $html = $this->orderEmailHtml($order, true);
-        $this->send($to, 'New order ' . $number . ' — ' . $this->config->siteName, $html);
+        $this->sendOwnerNotification('New order ' . $number . ' — ' . $this->config->siteName, $html);
     }
 
     /**

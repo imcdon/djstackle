@@ -9,11 +9,15 @@ namespace Webstar\Shop;
  */
 final class Config
 {
+    /**
+     * @param list<string> $ownerEmailCc
+     */
     public function __construct(
         public readonly string $siteName,
         public readonly string $siteUrl,
         public readonly string $siteEmail,
         public readonly string $ownerEmail,
+        public readonly array $ownerEmailCc,
         public readonly string $supportPhone,
         public readonly string $sqlitePath,
         public readonly string $squareToken,
@@ -55,11 +59,32 @@ final class Config
             $demo = true;
         }
 
+        $ownerEmail = (string) ($cfg['owner_email'] ?? '');
+        $siteEmail = (string) ($cfg['site_email'] ?? '');
+        $primaryOwner = strtolower(trim($ownerEmail !== '' ? $ownerEmail : $siteEmail));
+        $ownerEmailCc = [];
+        $rawCc = $cfg['owner_email_cc'] ?? [];
+        if (is_array($rawCc)) {
+            $seen = [];
+            foreach ($rawCc as $addr) {
+                if (!is_string($addr)) {
+                    continue;
+                }
+                $normalized = strtolower(trim($addr));
+                if ($normalized === '' || $normalized === $primaryOwner || isset($seen[$normalized])) {
+                    continue;
+                }
+                $seen[$normalized] = true;
+                $ownerEmailCc[] = $normalized;
+            }
+        }
+
         return new self(
             siteName: (string) ($cfg['site_name'] ?? 'Shop'),
             siteUrl: rtrim((string) ($cfg['site_url'] ?? ''), '/'),
-            siteEmail: (string) ($cfg['site_email'] ?? ''),
-            ownerEmail: (string) ($cfg['owner_email'] ?? ''),
+            siteEmail: $siteEmail,
+            ownerEmail: $ownerEmail,
+            ownerEmailCc: $ownerEmailCc,
             supportPhone: (string) ($cfg['support_phone'] ?? ''),
             sqlitePath: (string) ($cfg['sqlite_path'] ?? ''),
             squareToken: $token,

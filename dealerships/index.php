@@ -49,8 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             . ($ip !== '' ? ' · IP ' . Helpers::e($ip) : '')
             . '</small></p>';
 
-        Mailer::make($shopConfig)->send(
-            $shopConfig->ownerEmail !== '' ? $shopConfig->ownerEmail : $email,
+        Mailer::make($shopConfig)->sendOwnerNotification(
             'Dealer order: ' . $form['store_name'],
             $html
         );

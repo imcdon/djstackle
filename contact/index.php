@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $html = '<p>Contact form from ' . Helpers::e($name) . ' &lt;' . Helpers::e($from) . '&gt;</p><p>'
             . nl2br(Helpers::e($message)) . '</p>';
-        Mailer::make($shopConfig)->send($shopConfig->ownerEmail, 'Contact form: ' . $name, $html);
+        Mailer::make($shopConfig)->sendOwnerNotification('Contact form: ' . $name, $html);
         $flash = ['ok', 'Thanks — we will get back to you soon. Or call ' . $phone . '.'];
     }
 }
