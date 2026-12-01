@@ -96,6 +96,14 @@ Flagship item must be named exactly **Chip-Free Walleye Jigs (2 pack)** in Squar
 
 Do **not** run `seed-sandbox.php --replace` on a live managed catalog just to rename — edit the existing Square item.
 
+## Legacy Ecwid reviews
+
+One-time on the server (after catalog sync so product IDs exist):
+
+`php bin/import-ecwid-reviews.php`
+
+Source data: `seed/reviews-ecwid-migrated.php`. Safe to re-run (skips duplicates). Reviews live in `data/shop.sqlite` (not git).
+
 ## Orders & fulfillment
 
 **Square Dashboard is the system of record** for payments, receipts, packing, shipping labels, and pickup. This site does not run a fulfillment admin — only catalog sync, reviews, cart recovery, and on-site checkout.
