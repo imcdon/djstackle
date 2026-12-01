@@ -9,12 +9,13 @@ use PDO;
 /**
  * Session cart with optional SQLite persistence for abandoned-cart recovery.
  *
- * @phpstan-type CartLine array{variation_id:string, qty:int}
+ * @phpstan-type CartLine array{line_id:string, variation_id:string, qty:int, line_note?:string}
  */
 final class Cart
 {
     private const SESSION_KEY = 'webstar_shop_cart';
     private const CART_ID_KEY = 'webstar_shop_cart_id';
+    public const LINE_NOTE_MAX_LENGTH = 2000;
 
     public function __construct(
         private readonly Config $config,
@@ -34,8 +35,31 @@ final class Cart
     /** @return list<CartLine> */
     public function lines(): array
     {
-        $lines = $_SESSION[self::SESSION_KEY] ?? [];
-        return is_array($lines) ? array_values($lines) : [];
+        $raw = $_SESSION[self::SESSION_KEY] ?? [];
+        if (!is_array($raw)) {
+            return [];
+        }
+        $normalized = [];
+        $changed = false;
+        foreach ($raw as $line) {
+            if (!is_array($line)) {
+                $changed = true;
+                continue;
+            }
+            $norm = $this->normalizeLine($line);
+            if ($norm === null) {
+                $changed = true;
+                continue;
+            }
+            if (($line['line_id'] ?? null) !== $norm['line_id']) {
+                $changed = true;
+            }
+            $normalized[] = $norm;
+        }
+        if ($changed) {
+            $_SESSION[self::SESSION_KEY] = $normalized;
+        }
+        return array_values($normalized);
     }
 
     public function count(): int
@@ -71,13 +95,22 @@ final class Cart
         return $removed;
     }
 
-    public function add(string $variationId, int $qty = 1): void
+    public function add(string $variationId, int $qty = 1, ?string $lineNote = null): void
     {
         $qty = max(1, $qty);
         $variation = $this->catalog->getVariation($variationId);
         if (!$variation) {
             throw new \InvalidArgumentException('Variation not found.');
         }
+
+        $note = self::normalizeLineNote($lineNote);
+        $slug = (string) ($variation['product_slug'] ?? '');
+        if ($this->config->requiresLineNote($slug) && $note === '') {
+            throw new \InvalidArgumentException(
+                'Please describe your color selections before adding this item to the cart.'
+            );
+        }
+
         if ((int) $variation['track_inventory'] === 1 && (int) $variation['quantity'] < $qty) {
             // allow add up to available; callers may still add and we clamp on checkout
         }
@@ -85,10 +118,16 @@ final class Cart
         $lines = $this->lines();
         $found = false;
         foreach ($lines as &$line) {
-            if ($line['variation_id'] === $variationId) {
+            $existingNote = self::normalizeLineNote($line['line_note'] ?? null);
+            if ($line['variation_id'] === $variationId && $existingNote === $note) {
                 $line['qty'] = (int) $line['qty'] + $qty;
                 if ((int) $variation['track_inventory'] === 1) {
                     $line['qty'] = min($line['qty'], max(0, (int) $variation['quantity']));
+                }
+                if ($note !== '') {
+                    $line['line_note'] = $note;
+                } else {
+                    unset($line['line_note']);
                 }
                 $found = true;
                 break;
@@ -96,30 +135,61 @@ final class Cart
         }
         unset($line);
         if (!$found) {
-            $lines[] = ['variation_id' => $variationId, 'qty' => $qty];
+            $newLine = [
+                'line_id' => Db::newId('cline_'),
+                'variation_id' => $variationId,
+                'qty' => $qty,
+            ];
+            if ($note !== '') {
+                $newLine['line_note'] = $note;
+            }
+            $lines[] = $newLine;
         }
         $this->saveLines($lines);
     }
 
-    public function update(string $variationId, int $qty): void
+    /**
+     * Update quantity by line_id (preferred) or variation_id (legacy single-line carts).
+     */
+    public function update(string $lineOrVariationId, int $qty): void
     {
         $lines = $this->lines();
         $out = [];
+        $matchedByLineId = false;
         foreach ($lines as $line) {
-            if ($line['variation_id'] !== $variationId) {
+            if (($line['line_id'] ?? '') === $lineOrVariationId) {
+                $matchedByLineId = true;
+                if ($qty > 0) {
+                    $line['qty'] = $qty;
+                    $out[] = $line;
+                }
+                continue;
+            }
+            $out[] = $line;
+        }
+        if ($matchedByLineId) {
+            $this->saveLines($out);
+            return;
+        }
+
+        // Legacy: match variation_id when no line_id hit (old carts / old form posts).
+        $out = [];
+        foreach ($lines as $line) {
+            if ($line['variation_id'] !== $lineOrVariationId) {
                 $out[] = $line;
                 continue;
             }
             if ($qty > 0) {
-                $out[] = ['variation_id' => $variationId, 'qty' => $qty];
+                $line['qty'] = $qty;
+                $out[] = $line;
             }
         }
         $this->saveLines($out);
     }
 
-    public function remove(string $variationId): void
+    public function remove(string $lineOrVariationId): void
     {
-        $this->update($variationId, 0);
+        $this->update($lineOrVariationId, 0);
     }
 
     public function clear(): void
@@ -186,10 +256,20 @@ final class Cart
                 $qty = $available;
                 $errors[] = $variation['product_name'] . ' quantity reduced to available stock.';
             }
-            $kept[] = ['variation_id' => $variation['id'], 'qty' => $qty];
+            $note = self::normalizeLineNote($line['line_note'] ?? null);
+            $keptLine = [
+                'line_id' => (string) $line['line_id'],
+                'variation_id' => $variation['id'],
+                'qty' => $qty,
+            ];
+            if ($note !== '') {
+                $keptLine['line_note'] = $note;
+            }
+            $kept[] = $keptLine;
             $lineTotal = $qty * (int) $variation['price_cents'];
             $subtotal += $lineTotal;
-            $detailed[] = [
+            $row = [
+                'line_id' => (string) $line['line_id'],
                 'variation_id' => $variation['id'],
                 'square_id' => $variation['square_id'],
                 'product_id' => $variation['product_id'],
@@ -202,7 +282,9 @@ final class Cart
                 'image_url' => $variation['image_url'] ?? null,
                 'local_image' => $variation['local_image'] ?? null,
                 'quantity_available' => $available,
+                'line_note' => $note !== '' ? $note : null,
             ];
+            $detailed[] = $row;
         }
 
         // Persist clamps / drop missing lines so a catalog reseed doesn't brick checkout.
@@ -287,6 +369,8 @@ final class Cart
         if ($row['email']) {
             $_SESSION['webstar_shop_email'] = $row['email'];
         }
+        // Normalize line_ids after restore
+        $this->lines();
         return true;
     }
 
@@ -307,10 +391,60 @@ final class Cart
         )->execute([$linkId, $url, $squareOrderId, $this->cartId()]);
     }
 
+    public static function normalizeLineNote(?string $note): string
+    {
+        $note = trim((string) $note);
+        if ($note === '') {
+            return '';
+        }
+        if (function_exists('mb_strlen') && function_exists('mb_substr')) {
+            if (mb_strlen($note) > self::LINE_NOTE_MAX_LENGTH) {
+                $note = mb_substr($note, 0, self::LINE_NOTE_MAX_LENGTH);
+            }
+        } elseif (strlen($note) > self::LINE_NOTE_MAX_LENGTH) {
+            $note = substr($note, 0, self::LINE_NOTE_MAX_LENGTH);
+        }
+        return $note;
+    }
+
+    /**
+     * @param array<string,mixed> $line
+     * @return CartLine|null
+     */
+    private function normalizeLine(array $line): ?array
+    {
+        $vid = (string) ($line['variation_id'] ?? '');
+        if ($vid === '') {
+            return null;
+        }
+        $qty = max(1, (int) ($line['qty'] ?? 1));
+        $lineId = (string) ($line['line_id'] ?? '');
+        if ($lineId === '') {
+            $lineId = Db::newId('cline_');
+        }
+        $note = self::normalizeLineNote(isset($line['line_note']) ? (string) $line['line_note'] : null);
+        $out = [
+            'line_id' => $lineId,
+            'variation_id' => $vid,
+            'qty' => $qty,
+        ];
+        if ($note !== '') {
+            $out['line_note'] = $note;
+        }
+        return $out;
+    }
+
     /** @param list<CartLine> $lines */
     private function saveLines(array $lines): void
     {
-        $_SESSION[self::SESSION_KEY] = array_values($lines);
+        $normalized = [];
+        foreach ($lines as $line) {
+            $norm = $this->normalizeLine($line);
+            if ($norm !== null) {
+                $normalized[] = $norm;
+            }
+        }
+        $_SESSION[self::SESSION_KEY] = array_values($normalized);
         $this->persistDb();
     }
 

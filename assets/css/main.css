@@ -1741,7 +1741,7 @@ body.product-page .product-info {
 .product-meta {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 1rem;
   flex-wrap: wrap;
   width: 100%;
@@ -1786,8 +1786,8 @@ body.product-page .product-info {
   align-items: center;
   gap: 0.55rem;
   flex-wrap: wrap;
-  justify-content: flex-end;
-  margin-left: auto;
+  justify-content: center;
+  width: 100%;
   flex-shrink: 0;
 }
 
@@ -1821,6 +1821,75 @@ body.product-page .product-qty input {
 
 .product-options {
   width: 100%;
+}
+
+.product-line-note {
+  margin-top: 1rem;
+  text-align: left;
+}
+.product-line-note[hidden] {
+  display: none !important;
+}
+.product-line-note label {
+  display: block;
+  margin-bottom: 0.35rem;
+}
+.product-line-note-help {
+  margin: 0 0 0.55rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.product-line-note-hint {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  text-align: left;
+}
+.product-line-note textarea {
+  width: 100%;
+  min-height: 6rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.45;
+  resize: vertical;
+}
+.product-line-note.is-enabled textarea {
+  border-color: var(--slate);
+  box-shadow: 0 0 0 2px rgba(47, 79, 99, 0.12);
+}
+.product-line-note-error {
+  margin: 0.45rem 0 0;
+  font-size: 0.9rem;
+}
+
+/* Always-open option chips (River Ready / line-note products). */
+.option-groups--flat .option-dropdown {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.option-groups--flat .option-dropdown-summary {
+  display: block;
+  padding: 0 0 0.35rem;
+  cursor: default;
+  pointer-events: none;
+}
+.option-groups--flat .option-dropdown-summary::after {
+  display: none;
+}
+.option-groups--flat .option-dropdown-value {
+  display: none;
+}
+.option-groups--flat .option-dropdown-panel {
+  max-height: none;
+  overflow: visible;
+  border-top: 0;
+  padding: 0;
+  margin: 0 !important;
 }
 
 body.product-page .option-groups {

@@ -45,8 +45,12 @@ $show_staging_banner = str_contains($hostNow, 'webstarbusinessservices.com');
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <?php
+    $main_css_path = dirname(__DIR__) . '/assets/css/main.css';
+    $main_css_v = is_file($main_css_path) ? (string) filemtime($main_css_path) : '1';
+    ?>
     <link rel="stylesheet" href="<?= Helpers::e(url('shared/shop/assets/shop.css')) ?>">
-    <link rel="stylesheet" href="<?= Helpers::e(url('assets/css/main.css')) ?>">
+    <link rel="stylesheet" href="<?= Helpers::e(url('assets/css/main.css')) ?>?v=<?= Helpers::e($main_css_v) ?>">
     <?php foreach ((array) $json_ld as $block): ?>
         <?= Helpers::jsonLd($block) ?>
     <?php endforeach; ?>

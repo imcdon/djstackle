@@ -132,7 +132,7 @@ final class Mailer
      *   shipping_cents?:int,tax_cents?:int,discount_cents?:int,
      *   shipping_method?:string,shipping_name?:?string,phone?:?string,
      *   shipping_address_json?:?string,
-     *   items?:list<array{name:string,variation_name?:?string,quantity:int|string,line_total_cents:int|string}>
+     *   items?:list<array{name:string,variation_name?:?string,quantity:int|string,line_total_cents:int|string,line_note?:?string}>
      * } $order
      */
     public function orderConfirmation(array $order): void
@@ -174,9 +174,15 @@ final class Mailer
             if ($vname !== '' && !in_array($vname, ['Default', 'Regular'], true)) {
                 $label .= ' <span style="color:#666">(' . Helpers::e($vname) . ')</span>';
             }
-            $lines .= '<tr><td style="padding:.35rem 0">' . $label
+            $note = trim((string) ($item['line_note'] ?? ''));
+            if ($note !== '') {
+                $label .= '<div style="color:#555;font-size:.9em;margin-top:.25rem;white-space:pre-wrap">'
+                    . Helpers::e($note)
+                    . '</div>';
+            }
+            $lines .= '<tr><td style="padding:.35rem 0;vertical-align:top">' . $label
                 . ' × ' . (int) ($item['quantity'] ?? 0) . '</td>'
-                . '<td style="padding:.35rem 0;text-align:right">'
+                . '<td style="padding:.35rem 0;text-align:right;vertical-align:top">'
                 . Helpers::e(Helpers::money((int) ($item['line_total_cents'] ?? 0)))
                 . '</td></tr>';
         }

@@ -11,6 +11,7 @@ final class Config
 {
     /**
      * @param list<string> $ownerEmailCc
+     * @param list<string> $lineNoteRequiredSlugs Product slugs that require a per-line note at add-to-cart.
      */
     public function __construct(
         public readonly string $siteName,
@@ -40,7 +41,13 @@ final class Config
         public readonly string $currency,
         public readonly string $timezone,
         public readonly bool $demoMode,
+        public readonly array $lineNoteRequiredSlugs = [],
     ) {
+    }
+
+    public function requiresLineNote(string $productSlug): bool
+    {
+        return in_array($productSlug, $this->lineNoteRequiredSlugs, true);
     }
 
     /**
@@ -79,6 +86,20 @@ final class Config
             }
         }
 
+        $lineNoteSlugs = [];
+        $rawSlugs = $cfg['line_note_required_slugs'] ?? [];
+        if (is_array($rawSlugs)) {
+            foreach ($rawSlugs as $slug) {
+                if (!is_string($slug)) {
+                    continue;
+                }
+                $slug = trim($slug);
+                if ($slug !== '') {
+                    $lineNoteSlugs[] = $slug;
+                }
+            }
+        }
+
         return new self(
             siteName: (string) ($cfg['site_name'] ?? 'Shop'),
             siteUrl: rtrim((string) ($cfg['site_url'] ?? ''), '/'),
@@ -107,6 +128,7 @@ final class Config
             currency: (string) ($cfg['currency'] ?? 'USD'),
             timezone: (string) ($cfg['timezone'] ?? 'America/Detroit'),
             demoMode: $demo,
+            lineNoteRequiredSlugs: array_values(array_unique($lineNoteSlugs)),
         );
     }
 

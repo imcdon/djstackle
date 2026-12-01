@@ -65,7 +65,13 @@ declare(strict_types=1);
     csrf: <?= json_encode(session_id() ?: '') ?>
   };
 </script>
-<script src="<?= \Webstar\Shop\Helpers::e(url('shared/shop/assets/shop.js')) ?>" defer></script>
-<script src="<?= \Webstar\Shop\Helpers::e(url('assets/js/main.js')) ?>" defer></script>
+<?php
+  $shop_js = dirname(__DIR__) . '/shared/shop/assets/shop.js';
+  $main_js = dirname(__DIR__) . '/assets/js/main.js';
+  $shop_js_v = is_file($shop_js) ? (string) filemtime($shop_js) : '1';
+  $main_js_v = is_file($main_js) ? (string) filemtime($main_js) : '1';
+?>
+<script src="<?= \Webstar\Shop\Helpers::e(url('shared/shop/assets/shop.js') . '?v=' . $shop_js_v) ?>" defer></script>
+<script src="<?= \Webstar\Shop\Helpers::e(url('assets/js/main.js') . '?v=' . $main_js_v) ?>" defer></script>
 </body>
 </html>

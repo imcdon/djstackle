@@ -21,8 +21,8 @@ if (!empty($_GET['restore'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string) ($_POST['action'] ?? '');
     if ($action === 'update') {
-        foreach ((array) ($_POST['qty'] ?? []) as $varId => $qty) {
-            $shopCart->update((string) $varId, (int) $qty);
+        foreach ((array) ($_POST['qty'] ?? []) as $lineId => $qty) {
+            $shopCart->update((string) $lineId, (int) $qty);
         }
         if (isset($_POST['shipping_method'])) {
             $shopCart->setShippingMethod((string) $_POST['shipping_method']);
@@ -34,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
     if ($action === 'remove') {
-        $shopCart->remove((string) ($_POST['variation_id'] ?? ''));
+        $shopCart->remove((string) ($_POST['line_id'] ?? $_POST['variation_id'] ?? ''));
         header('Location: ' . url('cart/'));
         exit;
     }
@@ -77,6 +77,7 @@ require dirname(__DIR__) . '/includes/header.php';
           </thead>
           <tbody>
             <?php foreach ($detailed['lines'] as $line): ?>
+              <?php $lineKey = (string) ($line['line_id'] ?? $line['variation_id']); ?>
               <tr>
                 <td>
                   <div style="display:flex;gap:.75rem;align-items:center">
@@ -86,14 +87,17 @@ require dirname(__DIR__) . '/includes/header.php';
                       <?php if ($line['variation_name'] && $line['variation_name'] !== 'Default'): ?>
                         <div class="muted"><?= Helpers::e($line['variation_name']) ?></div>
                       <?php endif; ?>
+                      <?php if (!empty($line['line_note'])): ?>
+                        <div class="muted cart-line-note" style="margin-top:.35rem;white-space:pre-wrap"><?= Helpers::e((string) $line['line_note']) ?></div>
+                      <?php endif; ?>
                     </div>
                   </div>
                 </td>
                 <td><?= Helpers::e(Helpers::money($line['unit_price_cents'])) ?></td>
-                <td><input type="number" min="1" name="qty[<?= Helpers::e($line['variation_id']) ?>]" value="<?= (int) $line['qty'] ?>" style="width:4.5rem"></td>
+                <td><input type="number" min="1" name="qty[<?= Helpers::e($lineKey) ?>]" value="<?= (int) $line['qty'] ?>" style="width:4.5rem"></td>
                 <td><?= Helpers::e(Helpers::money($line['line_total_cents'])) ?></td>
                 <td>
-                  <button class="btn btn-ghost" type="submit" formaction="<?= Helpers::e(url('cart/remove.php')) ?>" formmethod="post" name="variation_id" value="<?= Helpers::e($line['variation_id']) ?>">Remove</button>
+                  <button class="btn btn-ghost" type="submit" formaction="<?= Helpers::e(url('cart/remove.php')) ?>" formmethod="post" name="line_id" value="<?= Helpers::e($lineKey) ?>">Remove</button>
                 </td>
               </tr>
             <?php endforeach; ?>

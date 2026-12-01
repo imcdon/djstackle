@@ -75,4 +75,7 @@ return [
 
     // Forced demo even with a token (optional)
     'demo_mode' => false,
+
+    // Product slugs that require a freeform line note (e.g. River Ready color selections)
+    'line_note_required_slugs' => ['river-ready-box'],
 ];

@@ -51,11 +51,16 @@ foreach ($variations as $v) {
         break;
     }
 }
+$requires_line_note = $shopConfig->requiresLineNote((string) ($product['slug'] ?? ''));
+// Force explicit option picks before color note / add-to-cart for note-required products.
+if ($requires_line_note) {
+    $selected = null;
+}
 $related = $shopCatalog->related($product['id'], $product['category_id'] ?? null, 4);
 $seo = Seo::make($shopConfig);
 $badge = $selected
     ? Helpers::stockBadge((int) $selected['quantity'], $shopConfig->lowStockThreshold, (bool) $selected['track_inventory'])
-    : Helpers::stockBadge(0, $shopConfig->lowStockThreshold);
+    : ['label' => 'Select options', 'class' => 'in-stock', 'state' => 'available'];
 
 $page_title = $product['name'] . " | DJ's Tackle";
 $page_description = $product['description'] !== '' ? $product['description'] : $product['name'];
@@ -66,7 +71,8 @@ if (!str_starts_with($og_image, 'http')) {
 $og_type = 'product';
 $canonical_path = '/product/?slug=' . rawurlencode($product['slug']);
 $body_class = 'product-page';
-$body_attrs = 'data-product-id="' . Helpers::e($product['id']) . '"';
+$body_attrs = 'data-product-id="' . Helpers::e($product['id']) . '"'
+    . ($requires_line_note ? ' data-line-note-required="1"' : '');
 $json_ld = [
     $seo->productJsonLd($product),
     $seo->breadcrumbJsonLd([
@@ -125,7 +131,17 @@ foreach ($variations as $v) {
         <div class="product-meta">
           <div class="product-price-stack">
             <p class="product-price" data-product-price>
-              <?= Helpers::e($selected ? Helpers::money((int) $selected['price_cents']) : '') ?>
+              <?php if ($selected): ?>
+                <?= Helpers::e(Helpers::money((int) $selected['price_cents'])) ?>
+              <?php elseif ($requires_line_note && $variations): ?>
+                <?php
+                  $minCents = min(array_map(static fn ($v) => (int) $v['price_cents'], $variations));
+                  $maxCents = max(array_map(static fn ($v) => (int) $v['price_cents'], $variations));
+                ?>
+                <?= Helpers::e($minCents === $maxCents
+                    ? Helpers::money($minCents)
+                    : Helpers::money($minCents) . ' – ' . Helpers::money($maxCents)) ?>
+              <?php endif; ?>
             </p>
             <span class="badge <?= Helpers::e($badge['class']) ?>" data-stock-badge><?= Helpers::e($badge['label']) ?></span>
             <?php if (!empty($product['avg_rating'])): ?>
@@ -135,27 +151,16 @@ foreach ($variations as $v) {
               </span>
             <?php endif; ?>
           </div>
-
-          <div class="product-actions">
-            <div class="qty-row product-qty">
-              <label class="visually-hidden" for="qty">Qty</label>
-              <input id="qty" name="qty" type="number" min="1" value="1" aria-label="Quantity">
-            </div>
-            <button class="btn btn-primary" type="button" data-add-to-cart data-variation-id="<?= Helpers::e($selected['id'] ?? '') ?>"<?= ($badge['state'] ?? '') === 'sold_out' ? ' disabled' : '' ?>>Add to cart</button>
-            <button class="btn btn-secondary" type="button" data-wishlist-toggle data-product-id="<?= Helpers::e($product['id']) ?>" aria-pressed="<?= $shopWishlist->has($product['id']) ? 'true' : 'false' ?>">
-              <?= $shopWishlist->has($product['id']) ? 'Saved' : 'Save' ?>
-            </button>
-          </div>
         </div>
 
         <div class="product-options">
           <?php if ($options && count($variations) > 1): ?>
-            <div class="option-groups" data-option-picker>
+            <div class="option-groups<?= $requires_line_note ? ' option-groups--flat' : '' ?>" data-option-picker>
               <?php foreach ($options as $opt): ?>
-                <details class="option-group option-dropdown" data-option-group="<?= Helpers::e($opt['name']) ?>">
+                <details class="option-group option-dropdown" data-option-group="<?= Helpers::e($opt['name']) ?>"<?= $requires_line_note ? ' open' : '' ?>>
                   <summary class="option-dropdown-summary">
                     <span class="option-dropdown-label"><strong><?= Helpers::e($opt['name']) ?></strong></span>
-                    <span class="muted option-dropdown-value" data-option-current><?= Helpers::e($selected['option_values'][$opt['name']] ?? '') ?></span>
+                    <span class="muted option-dropdown-value" data-option-current><?= Helpers::e($selected['option_values'][$opt['name']] ?? 'Choose…') ?></span>
                   </summary>
                   <div class="variation-list option-dropdown-panel" role="radiogroup" aria-label="<?= Helpers::e($opt['name']) ?>">
                     <?php foreach ($opt['values'] as $val): ?>
@@ -188,6 +193,41 @@ foreach ($variations as $v) {
 
           <script type="application/json" data-variations-json><?= json_encode($variationMap, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
           <input type="hidden" name="variation_id" value="<?= Helpers::e($selected['id'] ?? '') ?>">
+
+          <?php if ($requires_line_note): ?>
+            <div class="product-line-note" data-line-note-wrap hidden>
+              <label for="line_note"><strong>Your color selections</strong></label>
+              <p class="muted product-line-note-help">
+                Small boxes: list <strong>4 colors</strong> (5 jig heads + matching plastics per color); 10 stinger hooks included.
+                Large boxes: list <strong>8 colors</strong> (5 per color); 20 stinger hooks included.
+                Name each color clearly (weights optional). Example: Fire Tiger, Purple Pearl, Chartreuse, Glow White.
+              </p>
+              <textarea
+                id="line_note"
+                name="line_note"
+                rows="4"
+                maxlength="2000"
+                data-line-note
+                required
+                disabled
+                aria-disabled="true"
+                placeholder="List your colors here…"
+              ></textarea>
+              <p class="flash err product-line-note-error" data-line-note-error hidden></p>
+            </div>
+            <p class="muted product-line-note-hint" data-line-note-hint>Select a box size and jig style to enter your colors.</p>
+          <?php endif; ?>
+        </div>
+
+        <div class="product-actions">
+          <div class="qty-row product-qty">
+            <label class="visually-hidden" for="qty">Qty</label>
+            <input id="qty" name="qty" type="number" min="1" value="1" aria-label="Quantity">
+          </div>
+          <button class="btn btn-primary" type="button" data-add-to-cart data-variation-id="<?= Helpers::e($selected['id'] ?? '') ?>"<?= (!$selected || ($badge['state'] ?? '') === 'sold_out') ? ' disabled' : '' ?>>Add to cart</button>
+          <button class="btn btn-secondary" type="button" data-wishlist-toggle data-product-id="<?= Helpers::e($product['id']) ?>" aria-pressed="<?= $shopWishlist->has($product['id']) ? 'true' : 'false' ?>">
+            <?= $shopWishlist->has($product['id']) ? 'Saved' : 'Save' ?>
+          </button>
         </div>
 
         <?php if ($product['description']): ?>

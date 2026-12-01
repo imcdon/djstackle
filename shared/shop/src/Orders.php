@@ -52,14 +52,15 @@ final class Orders
         ]);
 
         $itemStmt = $this->db->prepare(
-            'INSERT INTO order_items (order_id, product_id, variation_id, square_variation_id, name, variation_name, quantity, unit_price_cents, line_total_cents)
-             VALUES (?,?,?,?,?,?,?,?,?)'
+            'INSERT INTO order_items (order_id, product_id, variation_id, square_variation_id, name, variation_name, quantity, unit_price_cents, line_total_cents, line_note)
+             VALUES (?,?,?,?,?,?,?,?,?,?)'
         );
         $stockStmt = $this->db->prepare(
             'UPDATE variations SET quantity = MAX(0, quantity - ?) WHERE id = ?'
         );
 
         foreach ($cart['lines'] as $line) {
+            $note = Cart::normalizeLineNote(isset($line['line_note']) ? (string) $line['line_note'] : null);
             $itemStmt->execute([
                 $orderId,
                 $line['product_id'] ?? null,
@@ -70,6 +71,7 @@ final class Orders
                 (int) $line['qty'],
                 (int) $line['unit_price_cents'],
                 (int) $line['line_total_cents'],
+                $note !== '' ? $note : null,
             ]);
             if (!empty($line['variation_id'])) {
                 $stockStmt->execute([(int) $line['qty'], $line['variation_id']]);
@@ -148,8 +150,8 @@ final class Orders
         ]);
 
         $itemStmt = $this->db->prepare(
-            'INSERT INTO order_items (order_id, product_id, variation_id, square_variation_id, name, variation_name, quantity, unit_price_cents, line_total_cents)
-             VALUES (?,?,?,?,?,?,?,?,?)'
+            'INSERT INTO order_items (order_id, product_id, variation_id, square_variation_id, name, variation_name, quantity, unit_price_cents, line_total_cents, line_note)
+             VALUES (?,?,?,?,?,?,?,?,?,?)'
         );
         $findVar = $this->db->prepare('SELECT id, product_id FROM variations WHERE square_id = ? LIMIT 1');
         $stockStmt = $this->db->prepare(
@@ -172,6 +174,7 @@ final class Orders
             $qty = (int) $li->getQuantity();
             $unit = (int) ($li->getBasePriceMoney()?->getAmount() ?? 0);
             $lineTotal = (int) ($li->getTotalMoney()?->getAmount() ?? ($unit * $qty));
+            $note = Cart::normalizeLineNote($li->getNote());
             $itemStmt->execute([
                 $orderId,
                 $productId,
@@ -182,6 +185,7 @@ final class Orders
                 $qty,
                 $unit,
                 $lineTotal,
+                $note !== '' ? $note : null,
             ]);
         }
 

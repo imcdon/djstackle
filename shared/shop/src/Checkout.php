@@ -296,10 +296,15 @@ final class Checkout
                     'Cart contains local/demo variations. Sync the Square catalog before checkout.'
                 );
             }
-            $lineItems[] = new OrderLineItem([
+            $note = Cart::normalizeLineNote(isset($line['line_note']) ? (string) $line['line_note'] : null);
+            $payload = [
                 'catalogObjectId' => (string) $squareId,
                 'quantity' => (string) $line['qty'],
-            ]);
+            ];
+            if ($note !== '') {
+                $payload['note'] = $note;
+            }
+            $lineItems[] = new OrderLineItem($payload);
         }
         if ($lineItems === []) {
             throw new RuntimeException('Cart is empty.');
@@ -476,6 +481,19 @@ final class Checkout
         if ($detailed['lines'] === []) {
             $msg = $detailed['errors'][0] ?? 'Your cart is empty.';
             throw new RuntimeException($msg);
+        }
+        foreach ($detailed['lines'] as $line) {
+            $slug = (string) ($line['product_slug'] ?? '');
+            if (!$this->config->requiresLineNote($slug)) {
+                continue;
+            }
+            $note = Cart::normalizeLineNote(isset($line['line_note']) ? (string) $line['line_note'] : null);
+            if ($note === '') {
+                $name = (string) ($line['product_name'] ?? 'Item');
+                throw new RuntimeException(
+                    $name . ' requires your color selections. Remove it from the cart and add it again with a description.'
+                );
+            }
         }
         // Non-empty cart: prune/stock warnings are informational; payment can proceed.
         return $detailed;

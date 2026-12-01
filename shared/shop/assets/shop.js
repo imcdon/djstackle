@@ -32,6 +32,61 @@
     drawer.hidden = false;
   }
 
+  function lineNoteRequired() {
+    return document.body.getAttribute('data-line-note-required') === '1';
+  }
+
+  function setLineNoteEnabled(enabled) {
+    const note = qs('[data-line-note]');
+    const wrap = qs('[data-line-note-wrap]');
+    const hint = qs('[data-line-note-hint]');
+    if (!note && !wrap) return;
+
+    const wasHidden = wrap ? wrap.hasAttribute('hidden') : true;
+    if (wrap) {
+      wrap.classList.toggle('is-enabled', !!enabled);
+      if (enabled) wrap.removeAttribute('hidden');
+      else wrap.setAttribute('hidden', '');
+    }
+    if (hint) hint.hidden = !!enabled;
+
+    if (note) {
+      if (enabled) {
+        note.removeAttribute('disabled');
+        note.disabled = false;
+        note.setAttribute('aria-disabled', 'false');
+        if (wasHidden) {
+          try {
+            wrap.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          } catch (_) {}
+          // Defer focus so layout can settle after un-hiding.
+          setTimeout(() => {
+            try { note.focus({ preventScroll: true }); } catch (_) { try { note.focus(); } catch (__) {} }
+          }, 50);
+        }
+      } else {
+        note.disabled = true;
+        note.setAttribute('disabled', '');
+        note.setAttribute('aria-disabled', 'true');
+      }
+    }
+  }
+
+  function showLineNoteError(msg) {
+    const err = qs('[data-line-note-error]');
+    if (!err) {
+      if (msg) alert(msg);
+      return;
+    }
+    if (!msg) {
+      err.hidden = true;
+      err.textContent = '';
+      return;
+    }
+    err.hidden = false;
+    err.textContent = msg;
+  }
+
   document.addEventListener('click', async (e) => {
     const addBtn = e.target.closest('[data-add-to-cart]');
     if (addBtn) {
@@ -39,13 +94,36 @@
       const variationId = addBtn.getAttribute('data-variation-id') || qs('[name="variation_id"]')?.value;
       const qty = qs('[name="qty"]')?.value || addBtn.getAttribute('data-qty') || '1';
       if (!variationId) return;
+
+      let lineNote = '';
+      if (lineNoteRequired()) {
+        const noteEl = qs('[data-line-note]');
+        lineNote = (noteEl && noteEl.value ? noteEl.value : '').trim();
+        if (!lineNote) {
+          showLineNoteError('Please describe your color selections before adding to cart.');
+          if (noteEl && !noteEl.disabled) noteEl.focus();
+          return;
+        }
+        showLineNoteError('');
+      }
+
       addBtn.disabled = true;
       try {
-        const json = await post('cart/api.php', { action: 'add', variation_id: variationId, qty });
+        const payload = { action: 'add', variation_id: variationId, qty };
+        if (lineNote) payload.line_note = lineNote;
+        const json = await post('cart/api.php', payload);
         setCartCount(json.count || 0);
         openDrawer(json.drawer_html || '<p>Added to cart.</p>');
+        if (lineNoteRequired()) {
+          const noteEl = qs('[data-line-note]');
+          if (noteEl) noteEl.value = '';
+        }
       } catch (err) {
-        alert(err.message);
+        if (lineNoteRequired()) {
+          showLineNoteError(err.message);
+        } else {
+          alert(err.message);
+        }
       } finally {
         addBtn.disabled = false;
       }
@@ -84,6 +162,9 @@
       if (v) {
         badge.className = 'badge ' + (v.stock_class || 'in-stock');
         badge.textContent = v.stock;
+      } else if (lineNoteRequired()) {
+        badge.className = 'badge in-stock';
+        badge.textContent = 'Select options';
       } else {
         badge.className = 'badge sold-out';
         badge.textContent = 'Unavailable';
@@ -101,6 +182,10 @@
     const img = qs('[data-product-image]');
     if (img && v && v.image) {
       img.src = v.image;
+    }
+    if (lineNoteRequired()) {
+      setLineNoteEnabled(!!v && !v.sold_out);
+      if (!v) showLineNoteError('');
     }
   }
 
@@ -159,12 +244,49 @@
       applyVariation(v || null);
     }
 
+    let lastOptionPick = 0;
+    function selectOption(btn) {
+      if (!btn || !picker.contains(btn)) return;
+      const name = btn.getAttribute('data-option-name');
+      const value = btn.getAttribute('data-option-value');
+      if (!name) return;
+      // Debounce pointerup+click double fire.
+      const now = Date.now();
+      if (now - lastOptionPick < 350) return;
+      lastOptionPick = now;
+      current[name] = value;
+      // Keep flat option groups open; collapse classic dropdowns after a pick.
+      if (!picker.classList.contains('option-groups--flat')) {
+        const group = btn.closest('details.option-dropdown');
+        if (group) group.open = false;
+      } else {
+        const group = btn.closest('details.option-dropdown');
+        if (group) group.open = true;
+      }
+      refresh();
+    }
+
+    // pointerup is more reliable than click inside <details> on mobile.
+    picker.addEventListener('pointerup', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const btn = e.target.closest('[data-option-name]');
+      if (!btn) return;
+      selectOption(btn);
+    });
     picker.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-option-name]');
       if (!btn) return;
-      current[btn.getAttribute('data-option-name')] = btn.getAttribute('data-option-value');
-      refresh();
+      e.preventDefault();
+      selectOption(btn);
     });
+
+    // Flat groups must stay expanded (River Ready).
+    if (picker.classList.contains('option-groups--flat')) {
+      qsa('details.option-dropdown', picker).forEach((d) => {
+        d.open = true;
+        d.addEventListener('toggle', () => { d.open = true; });
+      });
+    }
 
     function previewColorImage(colorValue) {
       const img = qs('[data-product-image]');
@@ -208,6 +330,12 @@
 
     refresh();
   })();
+
+  // Products without option picker but with line-note requirement: enable when variation selected
+  if (lineNoteRequired() && !qs('[data-option-picker]')) {
+    const vid = qs('[name="variation_id"]')?.value;
+    setLineNoteEnabled(!!vid);
+  }
 
   // Recently viewed
   const productId = document.body.getAttribute('data-product-id');

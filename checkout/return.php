@@ -47,6 +47,9 @@ require dirname(__DIR__) . '/includes/header.php';
                   <span class="muted">(<?= Helpers::e($item['variation_name']) ?>)</span>
                 <?php endif; ?>
                 × <?= (int) $item['quantity'] ?>
+                <?php if (!empty($item['line_note'])): ?>
+                  <div class="muted" style="margin-top:.25rem;white-space:pre-wrap"><?= Helpers::e((string) $item['line_note']) ?></div>
+                <?php endif; ?>
               </li>
             <?php endforeach; ?>
           </ul>

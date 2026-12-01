@@ -132,6 +132,9 @@ require dirname(__DIR__) . '/includes/header.php';
                   <span class="muted">(<?= Helpers::e($line['variation_name']) ?>)</span>
                 <?php endif; ?>
                 × <?= (int) $line['qty'] ?>
+                <?php if (!empty($line['line_note'])): ?>
+                  <div class="muted" style="margin-top:.25rem;white-space:pre-wrap;font-size:.9rem"><?= Helpers::e((string) $line['line_note']) ?></div>
+                <?php endif; ?>
               </span>
               <span><?= Helpers::e(Helpers::money($line['line_total_cents'])) ?></span>
             </li>
