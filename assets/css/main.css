@@ -2003,7 +2003,7 @@ body.product-page .option-group {
     flex-shrink: 0;
   }
 
-  /* Flatten meta so price stays near title and CTAs pin to the bottom. */
+  /* Flatten meta so price stays near title; CTAs sit above the description. */
   .product-meta {
     display: contents;
   }
@@ -2025,8 +2025,18 @@ body.product-page .option-group {
     min-height: 0;
   }
 
-  .product-description {
+  .product-actions {
     order: 4;
+    margin-left: 0;
+    width: 100%;
+    justify-content: center;
+    padding-top: 0.15rem;
+    padding-bottom: 0.15rem;
+    flex-shrink: 0;
+  }
+
+  .product-description {
+    order: 5;
     max-width: none;
     flex-shrink: 0;
   }
@@ -2037,18 +2047,7 @@ body.product-page .option-group {
   }
 
   .product-stock-alert {
-    order: 5;
-  }
-
-  .product-actions {
     order: 6;
-    margin-left: 0;
-    margin-top: auto;
-    width: 100%;
-    justify-content: center;
-    padding-top: 0.5rem;
-    padding-bottom: 0.15rem;
-    flex-shrink: 0;
   }
 
   .option-dropdown-panel {
