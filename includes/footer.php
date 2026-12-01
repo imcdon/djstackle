@@ -56,13 +56,11 @@ declare(strict_types=1);
         </footer>
     </div>
 </div>
-<?php require __DIR__ . '/partials/fishing-show-modal.php'; ?>
 <script>
   window.DJT = {
     base: <?= json_encode(url()) ?>,
     cartCount: <?= (int) $cart_count ?>,
-    csrf: <?= json_encode(session_id() ?: '') ?>,
-    fishingShowEveryVisit: <?= !empty($fishing_show_modal_every_visit) ? 'true' : 'false' ?>
+    csrf: <?= json_encode(session_id() ?: '') ?>
   };
 </script>
 <script src="<?= \Webstar\Shop\Helpers::e(url('shared/shop/assets/shop.js')) ?>" defer></script>

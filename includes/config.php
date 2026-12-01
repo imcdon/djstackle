@@ -57,9 +57,6 @@ $footer_links = [
     'Terms' => '/terms/',
 ];
 
-/** Fishing-show popup: true = show on every page load while designing; false = once per browser (localStorage). */
-$fishing_show_modal_every_visit = false;
-
 /** Retailers that carry DJ's Tackle — name + address; url opens store site / Maps / show page */
 $retail_stores = [
     [
