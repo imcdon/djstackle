@@ -50,7 +50,7 @@ return [
 
     // Shipping (cents)
     'shipping_flat_cents' => 599,
-    'shipping_free_over_cents' => 7500,
+    'shipping_free_over_cents' => 0, // 0 = no free-shipping threshold
     'pickup_enabled' => true,
     'pickup_label' => 'Local pickup — Sterling Heights, MI',
 

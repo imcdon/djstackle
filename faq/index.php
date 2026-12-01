@@ -8,7 +8,7 @@ use Webstar\Shop\Helpers;
 
 $faqs = [
     ['q' => 'Do you offer local pickup?', 'a' => 'Yes. Choose local pickup at checkout (Sterling Heights, MI) and we will confirm arrangements by phone or email.'],
-    ['q' => 'How is shipping calculated?', 'a' => 'We ship USPS Ground Advantage at a flat rate. Orders over $75 ship free.'],
+    ['q' => 'How is shipping calculated?', 'a' => 'We ship USPS Ground Advantage at a flat rate. Local pickup in Sterling Heights, MI is available at checkout.'],
     ['q' => 'Can I get custom colors?', 'a' => 'Absolutely. Contact us with what you need and we will work with you.'],
     ['q' => 'Where do your plastics come from?', 'a' => 'Some colors are sourced locally from Rip Dip Fishing.'],
     ['q' => 'What payment methods do you accept?', 'a' => 'Checkout is powered by Square — cards, Apple Pay, Google Pay, and Cash App Pay where available. Coupons apply on the Square checkout page.'],
