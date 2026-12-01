@@ -35,4 +35,4 @@ Path note: in the **monorepo** mirror, seed-sandbox lives at `../shared/shop/bin
 
 - One product family or one script per focused session when editing `seed/catalog.php`.
 - Windows PowerShell: chain with `;` not `&&`.
-- Git: commit only when the user asks; production remote is `imcdon/djstackle`.
+- Git: commit only when the user asks. **“Commit and push” = `imcdon/djstackle`** (see [WEBSTAR-POLICY.md — When the user says commit and push](WEBSTAR-POLICY.md#when-the-user-says-commit-and-push)), not `imcdon/webstar`, unless he asks to refresh the mirror.

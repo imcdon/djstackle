@@ -16,6 +16,15 @@ Then open playbook-listed deep docs and target code only. Do not bulk-read `shar
 
 Also read [docs/agent/WEBSTAR-POLICY.md](docs/agent/WEBSTAR-POLICY.md) before any commit/push or when touching Square credentials, SMTP, or staging auth.
 
+## Commit and push (owner default)
+
+When Ian says **commit and push** (or similar), treat that as **production**:
+
+- Remote **`https://github.com/imcdon/djstackle`** only — not `imcdon/webstar`.
+- Do **not** push site/product changes to the Webstar monorepo unless he explicitly asks to refresh the dev mirror.
+
+If the Cursor workspace root is the monorepo, `git rev-parse --show-toplevel` may point at `webstar-business-solutions/` — that is the wrong repo for this instruction. Run git from a **standalone** clone of `imcdon/djstackle`, or add/push a `djstackle` remote and map `clients/djstackle/` paths to the standalone tree before committing. Full steps: [docs/agent/WEBSTAR-POLICY.md — Commit and push](docs/agent/WEBSTAR-POLICY.md#when-the-user-says-commit-and-push).
+
 ## Manifest
 
 Full agent doc index: [docs/agent/README.md](docs/agent/README.md)

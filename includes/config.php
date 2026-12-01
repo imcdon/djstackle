@@ -43,6 +43,7 @@ $social = [
 ];
 
 $ga4_measurement_id = '';
+$gtm_container_id = 'GTM-P22ZTGTT';
 
 $nav_links = [
     'Shop' => '/shop/',

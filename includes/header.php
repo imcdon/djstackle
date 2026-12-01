@@ -20,10 +20,19 @@ if ($meta_robots === null && (str_starts_with($path_now, '/admin') || str_contai
 $staging_banner = __DIR__ . '/partials/webstar-staging-banner.php';
 $hostNow = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
 $show_staging_banner = str_contains($hostNow, 'webstarbusinessservices.com');
+$gtm_container_id = trim((string) ($gtm_container_id ?? ''));
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <?php if ($gtm_container_id !== ''): ?>
+    <script async src="https://www.googletagmanager.com/gtm.js?id=<?= Helpers::e($gtm_container_id) ?>"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+    </script>
+    <?php endif; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="<?= Helpers::e($page_description) ?>">
@@ -57,6 +66,10 @@ $show_staging_banner = str_contains($hostNow, 'webstarbusinessservices.com');
     <?= $extra_head ?? '' ?>
 </head>
 <body class="<?= Helpers::e($body_class) ?>"<?= !empty($body_attrs) ? ' ' . $body_attrs : '' ?>>
+<?php if ($gtm_container_id !== ''): ?>
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=<?= Helpers::e($gtm_container_id) ?>"
+height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<?php endif; ?>
 <?php if ($show_staging_banner && is_file($staging_banner)) { require $staging_banner; } ?>
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">

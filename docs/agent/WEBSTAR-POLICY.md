@@ -16,6 +16,18 @@ Do **not** copy those docs into this repo. Link and read them in place.
 
 **Commit/push for the live site = `imcdon/djstackle`**, not `imcdon/webstar`, unless you are only refreshing the monorepo mirror under `clients/djstackle/`.
 
+## When the user says commit and push
+
+Ian’s default for this product: **commit and push means `imcdon/djstackle`**, not the Webstar monorepo.
+
+1. **Confirm the git remote** — `git remote -v` must show `github.com/imcdon/djstackle` (or equivalent). If `origin` is `imcdon/webstar`, you are in the wrong repo for a default commit/push.
+2. **Prefer a standalone clone** — e.g. local `djstackle/` with repo root at the PHP site root (`includes/`, not `clients/djstackle/`). Copy or port edits from the monorepo mirror into that tree, then commit there.
+3. **Stage only DJ’s Tackle work** — do not bundle unrelated Webstar monorepo changes.
+4. **Security** — same as [Before every push](#before-every-push); never commit `shop-config.php`, `data/`, or secrets.
+5. **Push** — `git push origin main` (or the branch Ian is using) on **`imcdon/djstackle`**.
+
+Only push to **`imcdon/webstar`** when Ian explicitly asks to update the monorepo mirror under `clients/djstackle/`.
+
 ## Paths from this folder
 
 When this tree lives at `webstar-business-solutions/clients/djstackle/`, Webstar root is three levels up from `docs/agent/`:

@@ -45,7 +45,7 @@ See Webstar [clients/SECURITY-CHECKLIST.md](../../../SECURITY-CHECKLIST.md) via 
 
 ## Constraints
 
-- Production git target: **`imcdon/djstackle`**. Do not push live-site changes only to the Webstar monorepo unless refreshing the mirror.
+- Production git target: **`imcdon/djstackle`**. When Ian says **commit and push**, use that repo only — see [AGENTS.md](../../AGENTS.md#commit-and-push-owner-default). Do not push live-site changes only to the Webstar monorepo unless refreshing the mirror.
 - Do not weaken staging HTTP Basic for Webstar hosts; gate stays **off** on `djstackle.com` and localhost.
 - Do not bulk-read shop `vendor/` trees.
 - Coupons: Square Dashboard Discount **name** = buyer code (case-insensitive).
