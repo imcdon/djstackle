@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Import legacy Ecwid reviews into SQLite (seed/reviews-ecwid-migrated.php).
+ * Import store/site reviews into SQLite (seed/reviews-site.php).
  *
  * Usage:
  *   php bin/import-ecwid-reviews.php           # skip rows that already exist
@@ -22,7 +22,10 @@ $bootstrap = is_file($root . '/shared/shop/bootstrap.php')
 $shopConfig = require $bootstrap;
 
 $dryRun = in_array('--dry-run', $argv, true);
-$rows = require $root . '/seed/reviews-ecwid-migrated.php';
+$seedPath = is_file($root . '/seed/reviews-site.php')
+    ? $root . '/seed/reviews-site.php'
+    : $root . '/seed/reviews-ecwid-migrated.php';
+$rows = require $seedPath;
 if (!is_array($rows)) {
     fwrite(STDERR, "Invalid review seed file.\n");
     exit(1);
@@ -72,27 +75,14 @@ function resolveProductId(\PDO $db, string $catalogKey, array $slugsByKey, array
     return null;
 }
 
-function bodyForRow(array $row): string
-{
-    $body = trim((string) ($row['body'] ?? ''));
-    if ($body !== '') {
-        return $body;
-    }
-    $order = trim((string) ($row['order_id'] ?? ''));
-
-    return $order !== ''
-        ? 'Verified purchase (order #' . $order . ').'
-        : 'Verified purchase.';
-}
-
 $insert = $db->prepare(
     'INSERT INTO reviews (product_id, author_name, rating, body, is_verified, is_approved, created_at)
      VALUES (?,?,?,?,1,1,?)'
 );
 
-$exists = $db->prepare(
+$existsByRow = $db->prepare(
     'SELECT 1 FROM reviews
-     WHERE product_id = ? AND created_at = ? AND body = ? LIMIT 1'
+     WHERE product_id = ? AND author_name = ? AND created_at = ? AND body = ? LIMIT 1'
 );
 
 $imported = 0;
@@ -101,10 +91,22 @@ $failed = 0;
 
 foreach ($rows as $i => $row) {
     $catalogKey = (string) ($row['catalog_key'] ?? '');
-    $legacyProduct = (string) ($row['legacy_product'] ?? '');
+    $legacyProduct = (string) ($row['product_label'] ?? $row['legacy_product'] ?? '');
     $publishedAt = (string) ($row['published_at'] ?? '');
-    $orderId = (string) ($row['order_id'] ?? '');
     $rating = max(1, min(5, (int) ($row['rating'] ?? 5)));
+    $authorName = trim((string) ($row['author_name'] ?? 'Verified buyer'));
+    if ($authorName === '') {
+        $authorName = 'Verified buyer';
+    }
+    $body = trim((string) ($row['body'] ?? ''));
+    $rowId = trim((string) ($row['row_id'] ?? ''));
+
+    // Allow intentional empty bodies for split star-only cards; store a stable marker for dedupe.
+    if ($body === '') {
+        $body = $rowId !== ''
+            ? '[seed:' . $rowId . ']'
+            : '[seed-empty-' . ($i + 1) . ']';
+    }
 
     if ($catalogKey === '' || $publishedAt === '') {
         fwrite(STDERR, 'Row ' . ($i + 1) . ": missing catalog_key or published_at\n");
@@ -114,22 +116,20 @@ foreach ($rows as $i => $row) {
 
     $productId = resolveProductId($db, $catalogKey, $catalogSlugs, $catalogNameLike);
     if ($productId === null) {
-        fwrite(STDERR, "Row " . ($i + 1) . ": no product for catalog key {$catalogKey} ({$legacyProduct})\n");
+        fwrite(STDERR, 'Row ' . ($i + 1) . ": no product for catalog key {$catalogKey} ({$legacyProduct})\n");
         $failed++;
         continue;
     }
 
-    $body = bodyForRow($row);
-    $authorName = 'Verified buyer';
-
-    $exists->execute([$productId, $publishedAt, $body]);
-    if ($exists->fetchColumn()) {
+    $existsByRow->execute([$productId, $authorName, $publishedAt, $body]);
+    if ($existsByRow->fetchColumn()) {
         $skipped++;
         continue;
     }
 
     if ($dryRun) {
-        echo "[dry-run] would import {$legacyProduct} → product {$productId} @ {$publishedAt}\n";
+        echo '[dry-run] would import ' . ($legacyProduct !== '' ? $legacyProduct : $catalogKey)
+            . " by {$authorName} → product {$productId} @ {$publishedAt}\n";
         $imported++;
         continue;
     }

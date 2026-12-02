@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/includes/config.php';
+require_once dirname(__DIR__) . '/includes/review-helpers.php';
 
 use Webstar\Shop\Helpers;
 use Webstar\Shop\Reviews;
@@ -42,6 +43,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     // refresh reviews
     $product = $shopCatalog->getBySlug($slug);
 }
+
+$catalogKey = review_catalog_key_from_slug((string) ($product['slug'] ?? ''));
+$facebookReviewRows = is_file(dirname(__DIR__) . '/seed/reviews-facebook.php')
+    ? require dirname(__DIR__) . '/seed/reviews-facebook.php'
+    : [];
+$facebookForProduct = [];
+foreach (reviews_normalize_facebook(is_array($facebookReviewRows) ? $facebookReviewRows : []) as $fbReview) {
+    $keys = $fbReview['catalog_keys'] ?? [];
+    if ($catalogKey !== null && is_array($keys) && in_array($catalogKey, $keys, true)) {
+        $facebookForProduct[] = $fbReview;
+    }
+}
+$productReviews = reviews_sort_by_date_desc(array_merge(
+    reviews_normalize_sqlite(is_array($product['reviews'] ?? null) ? $product['reviews'] : []),
+    $facebookForProduct,
+));
 
 $variations = $product['variations'];
 $selected = $variations[0] ?? null;
@@ -289,19 +306,18 @@ if (in_array((string) ($product['slug'] ?? ''), $custom_color_slugs, true)) {
   <div class="container" style="display:grid;grid-template-columns:1.2fr .8fr;gap:1.5rem">
     <div>
       <h2>Reviews</h2>
-      <?php if (!$product['reviews']): ?>
+      <?php if ($productReviews === []): ?>
         <p class="muted">No reviews yet. Be the first.</p>
+      <?php else: ?>
+        <div class="product-reviews-list">
+          <?php foreach ($productReviews as $review): ?>
+            <?php
+              $show_product = false;
+              require dirname(__DIR__) . '/includes/partials/review-card.php';
+            ?>
+          <?php endforeach; ?>
+        </div>
       <?php endif; ?>
-      <?php foreach ($product['reviews'] as $r): ?>
-        <article class="review">
-          <div class="stars"><?= str_repeat('★', (int) $r['rating']) ?></div>
-          <p><?= Helpers::e($r['body']) ?></p>
-          <p class="muted">
-            — <?= Helpers::e($r['author_name']) ?>
-            <?php if ($r['is_verified']): ?><span class="badge verified">Verified buyer</span><?php endif; ?>
-          </p>
-        </article>
-      <?php endforeach; ?>
     </div>
     <form method="post" class="card review-form">
       <h3>Write a review</h3>

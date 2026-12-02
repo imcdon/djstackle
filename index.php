@@ -3,14 +3,29 @@
 declare(strict_types=1);
 
 require __DIR__ . '/includes/config.php';
+require_once __DIR__ . '/includes/review-helpers.php';
 
 use Webstar\Shop\Helpers;
-use Webstar\Shop\Reviews;
 use Webstar\Shop\Seo;
 
 $featured = $shopCatalog->search(['per_page' => 6, 'sort' => 'featured']);
-$reviews = Reviews::make($shopConfig)->latestApproved(4);
 $seo = Seo::make($shopConfig);
+
+$siteReviewRows = is_file(__DIR__ . '/seed/reviews-site.php')
+    ? require __DIR__ . '/seed/reviews-site.php'
+    : [];
+$facebookReviewRows = is_file(__DIR__ . '/seed/reviews-facebook.php')
+    ? require __DIR__ . '/seed/reviews-facebook.php'
+    : [];
+$productMetaByKey = [];
+try {
+    $productMetaByKey = review_product_meta_by_catalog_key(\Webstar\Shop\Db::pdo());
+} catch (Throwable) {
+    $productMetaByKey = [];
+}
+$shopReviewsNormalized = reviews_normalize_site(is_array($siteReviewRows) ? $siteReviewRows : [], $productMetaByKey);
+$facebookReviewsNormalized = reviews_normalize_facebook(is_array($facebookReviewRows) ? $facebookReviewRows : []);
+$reviews = reviews_merge_mixed($shopReviewsNormalized, $facebookReviewsNormalized);
 
 $page_title = "DJ's Tackle | Home of the Chip-Free Jig";
 $page_description = $site_description;
@@ -138,27 +153,34 @@ require __DIR__ . '/includes/header.php';
   </div>
 </section>
 
-<?php if ($reviews): ?>
-<section class="section">
+<section class="section home-reviews-section">
   <div class="container">
     <div class="section-head">
       <div>
         <h2>What anglers say</h2>
         <p>Verified reviews from customers.</p>
       </div>
+      <?php if (($review_profiles['google']['url'] ?? '') !== '' || ($review_profiles['yelp']['url'] ?? '') !== '' || ($review_profiles['facebook']['url'] ?? '') !== ''): ?>
+      <div class="review-profile-links">
+        <?php if (($review_profiles['google']['url'] ?? '') !== ''): ?>
+          <a class="btn btn-secondary" href="<?= Helpers::e($review_profiles['google']['url']) ?>" target="_blank" rel="noopener noreferrer"><?= Helpers::e($review_profiles['google']['label'] ?? 'Google reviews') ?></a>
+        <?php endif; ?>
+        <?php if (($review_profiles['yelp']['url'] ?? '') !== ''): ?>
+          <a class="btn btn-secondary" href="<?= Helpers::e($review_profiles['yelp']['url']) ?>" target="_blank" rel="noopener noreferrer"><?= Helpers::e($review_profiles['yelp']['label'] ?? 'Yelp') ?></a>
+        <?php endif; ?>
+        <?php if (($review_profiles['facebook']['url'] ?? '') !== ''): ?>
+          <a class="btn btn-secondary" href="<?= Helpers::e($review_profiles['facebook']['url']) ?>" target="_blank" rel="noopener noreferrer"><?= Helpers::e($review_profiles['facebook']['label'] ?? 'Facebook') ?></a>
+        <?php endif; ?>
+      </div>
+      <?php endif; ?>
     </div>
-    <div class="product-grid">
-      <?php foreach ($reviews as $r): ?>
-        <article class="card">
-          <div class="stars"><?= str_repeat('★', (int) $r['rating']) . str_repeat('☆', 5 - (int) $r['rating']) ?></div>
-          <p><?= Helpers::e($r['body']) ?></p>
-          <p class="muted">— <?= Helpers::e($r['author_name']) ?> on <a href="<?= Helpers::e(url('product/?slug=' . urlencode($r['product_slug']))) ?>"><?= Helpers::e($r['product_name']) ?></a></p>
-        </article>
-      <?php endforeach; ?>
-    </div>
+    <?php if ($reviews): ?>
+      <?php require __DIR__ . '/includes/partials/home-reviews-marquee.php'; ?>
+    <?php else: ?>
+      <p class="muted">Reviews will appear here soon — leave us a rating on Google, Yelp, or Facebook.</p>
+    <?php endif; ?>
   </div>
 </section>
-<?php endif; ?>
 
 <?php require __DIR__ . '/includes/partials/custom-color-panel.php'; ?>
 

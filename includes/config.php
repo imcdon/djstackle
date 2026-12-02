@@ -38,8 +38,24 @@ $hours = [
 ];
 
 $social = [
-    'facebook' => '',
+    'facebook' => 'https://www.facebook.com/profile.php?id=100091350194809&sk=reviews',
     'instagram' => '',
+];
+
+/** Public review profiles — update URLs from Google Business Profile / Yelp dashboard. */
+$review_profiles = [
+    'google' => [
+        'label' => 'Google reviews',
+        'url' => 'https://www.google.com/maps/search/?api=1&query=DJ%27s+Tackle+LLC+Sterling+Heights+MI+48313',
+    ],
+    'yelp' => [
+        'label' => 'Yelp',
+        'url' => 'https://www.yelp.com/search?find_desc=DJ%27s+Tackle&find_loc=Sterling+Heights%2C+MI',
+    ],
+    'facebook' => [
+        'label' => 'Facebook',
+        'url' => 'https://www.facebook.com/profile.php?id=100091350194809&sk=reviews',
+    ],
 ];
 
 $ga4_measurement_id = '';

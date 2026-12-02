@@ -1388,6 +1388,157 @@ a.retail-store-card:hover {
   color: var(--ink);
 }
 .stars { color: var(--blaze); letter-spacing: 0.05em; }
+.review .stars,
+.review-stars {
+  font-size: clamp(1.35rem, 3.5vw, 1.55rem);
+  line-height: 1.15;
+}
+
+.review-profile-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+}
+
+.home-reviews-section .section-head {
+  align-items: flex-end;
+}
+
+.home-reviews-marquee {
+  overflow: hidden;
+  margin-inline: -0.25rem;
+  padding-block: 0.2rem 0.35rem;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 4%, #000 94%, transparent);
+}
+
+.home-reviews-marquee:focus-visible {
+  outline: 2px solid var(--chartreuse);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.home-reviews-track {
+  display: flex;
+  width: max-content;
+  animation: home-reviews-scroll 55s linear infinite;
+}
+
+.home-reviews-marquee:hover .home-reviews-track,
+.home-reviews-marquee:focus-within .home-reviews-track {
+  animation-play-state: paused;
+}
+
+@keyframes home-reviews-scroll {
+  to { transform: translateX(-50%); }
+}
+
+.home-reviews-set {
+  display: flex;
+  flex-shrink: 0;
+  gap: 1rem;
+  padding-inline: 0.5rem;
+}
+
+.review-card {
+  position: relative;
+  display: grid;
+  gap: 0.45rem;
+  padding: 1.15rem 1.2rem;
+  padding-right: 2.4rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--ink);
+}
+
+.home-reviews-set .review-card {
+  flex: 0 0 auto;
+  min-width: min(20rem, 88vw);
+  max-width: 22rem;
+}
+
+.review-card-author {
+  margin: 0;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.review-card-body {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.home-reviews-set .review-card-body {
+  display: -webkit-box;
+  -webkit-line-clamp: 5;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.review-card-footer {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.review-source-icon {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  display: grid;
+  place-items: center;
+  color: var(--slate);
+}
+
+.review-source-icon a {
+  display: grid;
+  place-items: center;
+  color: inherit;
+  text-decoration: none;
+}
+
+.review-source-svg,
+.review-source-img {
+  width: 1.1rem;
+  height: 1.1rem;
+  display: block;
+}
+
+.product-reviews-list {
+  display: grid;
+  gap: 0.85rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-reviews-marquee {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 0.5rem;
+  }
+  .home-reviews-track {
+    animation: none;
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 1rem;
+  }
+  .home-reviews-set[aria-hidden="true"] { display: none; }
+  .home-reviews-set {
+    flex-wrap: nowrap;
+    width: max-content;
+    padding-inline: 0;
+  }
+  .home-reviews-set .review-card {
+    scroll-snap-align: start;
+  }
+}
 .category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .85rem; }
 .category-card {
   background: var(--card);
@@ -2072,7 +2223,7 @@ body.product-page .option-group {
     flex-shrink: 0;
   }
 
-  /* Flatten meta so price stays near title; CTAs sit above the description. */
+  /* DOM order is title → price → options → CTAs → description. */
   .product-meta {
     display: contents;
   }
@@ -2096,12 +2247,8 @@ body.product-page .option-group {
 
   .product-actions {
     order: 4;
-    margin-left: 0;
-    width: 100%;
-    justify-content: center;
     padding-top: 0.15rem;
     padding-bottom: 0.15rem;
-    flex-shrink: 0;
   }
 
   .product-description {
