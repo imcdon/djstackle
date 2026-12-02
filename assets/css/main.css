@@ -1452,7 +1452,7 @@ a.retail-store-card:hover {
 .home-reviews-track {
   display: flex;
   width: max-content;
-  animation: home-reviews-scroll 120s linear infinite;
+  animation: home-reviews-scroll 200s linear infinite;
 }
 
 .home-reviews-marquee:hover .home-reviews-track,
