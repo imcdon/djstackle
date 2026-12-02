@@ -290,6 +290,27 @@ function reviews_sort_by_date_desc(array $items): array
 }
 
 /**
+ * Longest review text first; empty bodies last. Date desc as tie-break.
+ *
+ * @param list<array<string, mixed>> $items
+ * @return list<array<string, mixed>>
+ */
+function reviews_sort_by_body_length_desc(array $items): array
+{
+    usort($items, static function (array $a, array $b): int {
+        $lenA = mb_strlen(trim((string) ($a['body'] ?? '')));
+        $lenB = mb_strlen(trim((string) ($b['body'] ?? '')));
+        if ($lenA !== $lenB) {
+            return $lenB <=> $lenA;
+        }
+
+        return strcmp((string) ($b['sort_at'] ?? ''), (string) ($a['sort_at'] ?? ''));
+    });
+
+    return $items;
+}
+
+/**
  * @param PDO $db
  * @return array<string, array{slug: string, name: string, id: string}>
  */

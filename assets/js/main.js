@@ -238,3 +238,21 @@
     }
   });
 })();
+
+(function () {
+  const more = document.querySelector('[data-product-reviews-more]');
+  const list = document.querySelector('[data-product-reviews]');
+  if (!more || !list) return;
+
+  more.addEventListener('click', () => {
+    const extras = list.querySelectorAll('.product-review-item.is-extra');
+    const expanded = more.getAttribute('aria-expanded') === 'true';
+    extras.forEach((el) => {
+      el.hidden = expanded;
+    });
+    more.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+    more.textContent = expanded
+      ? `See all ${list.querySelectorAll('.product-review-item').length} reviews`
+      : 'Show fewer reviews';
+  });
+})();

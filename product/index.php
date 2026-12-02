@@ -55,10 +55,11 @@ foreach (reviews_normalize_facebook(is_array($facebookReviewRows) ? $facebookRev
         $facebookForProduct[] = $fbReview;
     }
 }
-$productReviews = reviews_sort_by_date_desc(array_merge(
+$productReviews = reviews_sort_by_body_length_desc(array_merge(
     reviews_normalize_sqlite(is_array($product['reviews'] ?? null) ? $product['reviews'] : []),
     $facebookForProduct,
 ));
+$productReviewsVisible = 5;
 
 $variations = $product['variations'];
 $selected = $variations[0] ?? null;
@@ -302,21 +303,34 @@ if (in_array((string) ($product['slug'] ?? ''), $custom_color_slugs, true)) {
 </section>
 <?php endif; ?>
 
-<section class="section">
-  <div class="container" style="display:grid;grid-template-columns:1.2fr .8fr;gap:1.5rem">
-    <div>
+<section class="section product-reviews-section">
+  <div class="container product-reviews-layout">
+    <div class="product-reviews-col">
       <h2>Reviews</h2>
       <?php if ($productReviews === []): ?>
         <p class="muted">No reviews yet. Be the first.</p>
       <?php else: ?>
-        <div class="product-reviews-list">
-          <?php foreach ($productReviews as $review): ?>
+        <div class="product-reviews-list" data-product-reviews>
+          <?php foreach ($productReviews as $idx => $review): ?>
             <?php
               $show_product = false;
-              require dirname(__DIR__) . '/includes/partials/review-card.php';
+              $isExtra = $idx >= $productReviewsVisible;
             ?>
+            <div class="product-review-item<?= $isExtra ? ' is-extra' : '' ?>"<?= $isExtra ? ' hidden' : '' ?>>
+              <?php require dirname(__DIR__) . '/includes/partials/review-card.php'; ?>
+            </div>
           <?php endforeach; ?>
         </div>
+        <?php if (count($productReviews) > $productReviewsVisible): ?>
+          <button
+            type="button"
+            class="btn btn-secondary product-reviews-more"
+            data-product-reviews-more
+            aria-expanded="false"
+          >
+            See all <?= (int) count($productReviews) ?> reviews
+          </button>
+        <?php endif; ?>
       <?php endif; ?>
     </div>
     <form method="post" class="card review-form">

@@ -160,19 +160,7 @@ require __DIR__ . '/includes/header.php';
         <h2>What anglers say</h2>
         <p>Verified reviews from customers.</p>
       </div>
-      <?php if (($review_profiles['google']['url'] ?? '') !== '' || ($review_profiles['yelp']['url'] ?? '') !== '' || ($review_profiles['facebook']['url'] ?? '') !== ''): ?>
-      <div class="review-profile-links">
-        <?php if (($review_profiles['google']['url'] ?? '') !== ''): ?>
-          <a class="btn btn-secondary" href="<?= Helpers::e($review_profiles['google']['url']) ?>" target="_blank" rel="noopener noreferrer"><?= Helpers::e($review_profiles['google']['label'] ?? 'Google reviews') ?></a>
-        <?php endif; ?>
-        <?php if (($review_profiles['yelp']['url'] ?? '') !== ''): ?>
-          <a class="btn btn-secondary" href="<?= Helpers::e($review_profiles['yelp']['url']) ?>" target="_blank" rel="noopener noreferrer"><?= Helpers::e($review_profiles['yelp']['label'] ?? 'Yelp') ?></a>
-        <?php endif; ?>
-        <?php if (($review_profiles['facebook']['url'] ?? '') !== ''): ?>
-          <a class="btn btn-secondary" href="<?= Helpers::e($review_profiles['facebook']['url']) ?>" target="_blank" rel="noopener noreferrer"><?= Helpers::e($review_profiles['facebook']['label'] ?? 'Facebook') ?></a>
-        <?php endif; ?>
-      </div>
-      <?php endif; ?>
+      <?php require __DIR__ . '/includes/partials/review-profile-links.php'; ?>
     </div>
     <?php if ($reviews): ?>
       <?php require __DIR__ . '/includes/partials/home-reviews-marquee.php'; ?>

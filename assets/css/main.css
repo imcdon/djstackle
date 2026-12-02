@@ -1401,6 +1401,36 @@ a.retail-store-card:hover {
   align-items: center;
 }
 
+.review-profile-link {
+  display: grid;
+  place-items: center;
+  width: 3.35rem;
+  height: 3.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--white);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.review-profile-link:hover,
+.review-profile-link:focus-visible {
+  border-color: var(--slate);
+  background: var(--fog);
+}
+
+.review-profile-link:focus-visible {
+  outline: 2px solid var(--chartreuse);
+  outline-offset: 2px;
+}
+
+.review-profile-svg {
+  width: 1.9rem;
+  height: 1.9rem;
+  display: block;
+}
+
 .home-reviews-section .section-head {
   align-items: flex-end;
 }
@@ -1446,7 +1476,7 @@ a.retail-store-card:hover {
   display: grid;
   gap: 0.45rem;
   padding: 1.15rem 1.2rem;
-  padding-right: 2.4rem;
+  padding-right: 3.1rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--card);
@@ -1462,8 +1492,8 @@ a.retail-store-card:hover {
 .review-card-author {
   margin: 0;
   font-weight: 700;
-  font-size: 1rem;
-  line-height: 1.25;
+  font-size: clamp(1.2rem, 2.4vw, 1.35rem);
+  line-height: 1.2;
   color: var(--ink);
 }
 
@@ -1487,10 +1517,10 @@ a.retail-store-card:hover {
 
 .review-source-icon {
   position: absolute;
-  top: 0.65rem;
-  right: 0.65rem;
-  width: 1.35rem;
-  height: 1.35rem;
+  top: 0.7rem;
+  right: 0.7rem;
+  width: 1.85rem;
+  height: 1.85rem;
   display: grid;
   place-items: center;
   color: var(--slate);
@@ -1505,14 +1535,39 @@ a.retail-store-card:hover {
 
 .review-source-svg,
 .review-source-img {
-  width: 1.1rem;
-  height: 1.1rem;
+  width: 1.65rem;
+  height: 1.65rem;
   display: block;
+}
+
+.product-reviews-layout {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 1.5rem;
+  align-items: start;
 }
 
 .product-reviews-list {
   display: grid;
   gap: 0.85rem;
+}
+
+.product-reviews-more {
+  margin-top: 1rem;
+}
+
+@media (max-width: 800px) {
+  .product-reviews-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .product-reviews-col {
+    order: 1;
+  }
+
+  .product-reviews-layout .review-form {
+    order: 2;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
