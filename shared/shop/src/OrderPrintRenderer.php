@@ -271,30 +271,77 @@ CSS;
 
     private static function logoSrc(Config $config, bool $forPdf): string
     {
-        $relative = 'assets/img/logo-full.png';
-        $absoluteUrl = $config->absoluteUrl($relative);
-
+        // Browser print can use the transparent PNG.
         if (!$forPdf) {
-            return $absoluteUrl;
+            return $config->absoluteUrl('assets/img/logo-full.png');
         }
 
-        // Embed for Dompdf so production/local both work without remote fetch.
+        // Dompdf: prefer committed white-background JPEG (no GD required).
         $candidates = [];
         $sqlite = trim($config->sqlitePath);
         if ($sqlite !== '') {
-            $candidates[] = dirname($sqlite, 2) . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'logo-full.png';
-            $candidates[] = dirname($sqlite) . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'logo-full.png';
+            $root = dirname($sqlite, 2);
+            $candidates[] = $root . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'logo-print.jpg';
+            $candidates[] = $root . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'logo-full.png';
         }
         foreach ($candidates as $path) {
             $real = realpath($path);
-            if ($real !== false && is_file($real)) {
-                $bytes = @file_get_contents($real);
-                if ($bytes !== false && $bytes !== '') {
-                    return 'data:image/png;base64,' . base64_encode($bytes);
-                }
+            if ($real === false || !is_file($real)) {
+                continue;
+            }
+            $bytes = @file_get_contents($real);
+            if ($bytes === false || $bytes === '') {
+                continue;
+            }
+            $ext = strtolower(pathinfo($real, PATHINFO_EXTENSION));
+            if ($ext === 'jpg' || $ext === 'jpeg') {
+                return 'data:image/jpeg;base64,' . base64_encode($bytes);
+            }
+            // Transparent PNG needs GD in Dompdf — convert when available.
+            $jpeg = self::pngFileToJpegDataUri($real);
+            if ($jpeg !== '') {
+                return $jpeg;
             }
         }
 
-        return $absoluteUrl;
+        return $config->absoluteUrl('assets/img/logo-print.jpg');
+    }
+
+    private static function pngFileToJpegDataUri(string $path): string
+    {
+        if (!extension_loaded('gd') || !function_exists('imagecreatefrompng')) {
+            return '';
+        }
+        $src = @imagecreatefrompng($path);
+        if ($src === false) {
+            return '';
+        }
+        $w = imagesx($src);
+        $h = imagesy($src);
+        if ($w < 1 || $h < 1) {
+            imagedestroy($src);
+
+            return '';
+        }
+        $dst = imagecreatetruecolor($w, $h);
+        if ($dst === false) {
+            imagedestroy($src);
+
+            return '';
+        }
+        $white = imagecolorallocate($dst, 255, 255, 255);
+        imagefilledrectangle($dst, 0, 0, $w, $h, $white);
+        imagecopy($dst, $src, 0, 0, 0, 0, $w, $h);
+        imagedestroy($src);
+
+        ob_start();
+        imagejpeg($dst, null, 90);
+        $jpeg = ob_get_clean();
+        imagedestroy($dst);
+        if (!is_string($jpeg) || $jpeg === '') {
+            return '';
+        }
+
+        return 'data:image/jpeg;base64,' . base64_encode($jpeg);
     }
 }
