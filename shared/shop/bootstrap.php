@@ -30,6 +30,14 @@ if (!isset($shop_config) || !is_array($shop_config)) {
     $shop_config = require $path;
 }
 
+if (!is_array($shop_config)) {
+    $pathHint = is_string($shop_config_path ?? null) ? (string) $shop_config_path : 'shop-config.php';
+    throw new RuntimeException(
+        'Shop config must return an array (got ' . get_debug_type($shop_config) . '). '
+        . 'Check that ' . $pathHint . ' ends with: return [ ... ];'
+    );
+}
+
 $shopConfig = Config::fromArray($shop_config);
 $shopDb = Db::connect($shopConfig->sqlitePath);
 

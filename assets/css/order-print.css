@@ -1,3 +1,12 @@
+@page {
+  margin: 0.65in;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
 .order-print {
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   font-size: 14px;
@@ -6,7 +15,8 @@
   background: #fff;
   max-width: 8.5in;
   margin: 0 auto;
-  padding: 1rem 1.25rem 2rem;
+  padding: 0.5in 0.55in 0.65in;
+  box-sizing: border-box;
 }
 
 .order-print-toolbar {
@@ -20,13 +30,19 @@
 }
 
 .order-print-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 1.5rem;
-  flex-wrap: wrap;
+  width: 100%;
+  border-collapse: collapse;
   border-bottom: 2px solid #1a4d2e;
-  padding-bottom: 1rem;
   margin-bottom: 1rem;
+}
+
+.order-print-header td {
+  vertical-align: top;
+  padding: 0 0 0.75rem 0;
+}
+
+.order-print-header td:last-child {
+  text-align: right;
 }
 
 .order-print-doc-meta h1 {
@@ -107,10 +123,8 @@
   }
 
   .order-print {
+    max-width: none;
+    /* Keep inner padding; @page supplies the sheet margin. */
     padding: 0;
-  }
-
-  @page {
-    margin: 0.6in;
   }
 }

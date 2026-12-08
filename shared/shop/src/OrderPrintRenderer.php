@@ -116,15 +116,15 @@ final class OrderPrintRenderer
             . $styleBlock
             . '</head><body class="order-print">'
             . $toolbar
-            . '<header class="order-print-header"><div>'
+            . '<table class="order-print-header"><tr><td>'
             . '<strong>' . Helpers::e($company) . '</strong><br>'
             . ($addressLine !== '' ? Helpers::e($addressLine) . '<br>' : '')
             . Helpers::e($phoneEmail)
-            . '</div><div class="order-print-doc-meta">'
+            . '</td><td class="order-print-doc-meta">'
             . '<h1>' . Helpers::e($docTitle) . '</h1>'
             . '<p><strong>Order number:</strong> ' . Helpers::e($ref) . '</p>'
             . $created
-            . '</div></header>'
+            . '</td></tr></table>'
             . '<section class="order-print-ship"><h2>Customer</h2>'
             . '<p><strong>' . Helpers::e($name) . '</strong><br>'
             . Helpers::e((string) ($order['email'] ?? '')) . '<br>'
@@ -144,6 +144,8 @@ final class OrderPrintRenderer
     public static function stylesheet(): string
     {
         return <<<'CSS'
+@page { margin: 0.65in; }
+html, body { margin: 0; padding: 0; }
 .order-print {
   font-family: DejaVu Sans, Helvetica, Arial, sans-serif;
   font-size: 14px;
@@ -152,19 +154,23 @@ final class OrderPrintRenderer
   background: #fff;
   max-width: 8.5in;
   margin: 0 auto;
-  padding: 1rem 1.25rem 2rem;
+  padding: 0.15in 0.1in 0.25in;
+  box-sizing: border-box;
 }
 .order-print-toolbar { margin-bottom: 1rem; }
 .order-print-toolbar button { padding: 0.5rem 1rem; font-size: 1rem; cursor: pointer; }
 .order-print-header {
-  display: flex;
-  justify-content: space-between;
-  gap: 1.5rem;
-  flex-wrap: wrap;
+  width: 100%;
+  border-collapse: collapse;
   border-bottom: 2px solid #1a4d2e;
   padding-bottom: 1rem;
   margin-bottom: 1rem;
 }
+.order-print-header td {
+  vertical-align: top;
+  padding: 0 0 0.75rem 0;
+}
+.order-print-header td:last-child { text-align: right; }
 .order-print-doc-meta h1 { font-size: 1.35rem; margin: 0 0 0.35rem; }
 .order-print-doc-meta p { margin: 0.15rem 0; }
 .order-print-ship h2 {
@@ -204,8 +210,7 @@ final class OrderPrintRenderer
 .order-print-foot { margin-top: 1.5rem; font-size: 0.9rem; }
 @media print {
   .no-print { display: none !important; }
-  .order-print { padding: 0; }
-  @page { margin: 0.6in; }
+  .order-print { max-width: none; padding: 0; }
 }
 CSS;
     }
