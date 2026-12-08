@@ -49,7 +49,7 @@ return [
     'gift_card_purchase_url' => '',
 
     // Shipping (cents)
-    'shipping_flat_cents' => 599,
+    'shipping_flat_cents' => 1100,
     'shipping_free_over_cents' => 0, // 0 = no free-shipping threshold
     'pickup_enabled' => true,
     'pickup_label' => 'Local pickup — Sterling Heights, MI',
