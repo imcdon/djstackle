@@ -42,17 +42,46 @@ html, body.order-print {
   padding: 0 0 0.75rem 0;
 }
 
-.order-print-header td:last-child {
+.order-print-brand {
+  width: 58%;
+}
+
+.order-print-doc-meta {
+  width: 42%;
   text-align: right;
+}
+
+.order-print-logo {
+  display: block;
+  max-width: 240px;
+  max-height: 72px;
+  width: auto;
+  height: auto;
+  margin: 0 0 0.5rem;
+}
+
+.order-print-logo-fallback {
+  display: block;
+  font-size: 1.25rem;
+  margin-bottom: 0.35rem;
+}
+
+.order-print-contact {
+  font-size: 0.9rem;
+  color: #444;
+  line-height: 1.4;
 }
 
 .order-print-doc-meta h1 {
   font-size: 1.35rem;
-  margin: 0 0 0.35rem;
+  margin: 0 0 0.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 .order-print-doc-meta p {
   margin: 0.15rem 0;
+  font-size: 0.95rem;
 }
 
 .order-print-ship h2 {

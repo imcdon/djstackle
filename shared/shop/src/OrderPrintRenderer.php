@@ -106,21 +106,33 @@ final class OrderPrintRenderer
             ? '<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},200);});</script>'
             : '';
 
-        $created = !empty($order['created_at'])
-            ? '<p class="muted">' . Helpers::e((string) $order['created_at']) . '</p>'
-            : '';
+        $createdRaw = trim((string) ($order['created_at'] ?? ''));
+        $createdDisplay = $createdRaw;
+        if ($createdRaw !== '') {
+            $ts = strtotime($createdRaw);
+            if ($ts !== false) {
+                $createdDisplay = date('M j, Y g:i A', $ts);
+            }
+        }
 
         $phoneEmail = trim($phone . ($phone !== '' && $email !== '' ? ' · ' : '') . $email);
+        $logoSrc = self::logoSrc($config, $forPdf);
+        $logoHtml = $logoSrc !== ''
+            ? '<img class="order-print-logo" src="' . Helpers::e($logoSrc) . '" alt="' . Helpers::e($company) . '">'
+            : '<strong class="order-print-logo-fallback">' . Helpers::e($company) . '</strong>';
 
         $inner = $toolbar
-            . '<table class="order-print-header"><tr><td>'
-            . '<strong>' . Helpers::e($company) . '</strong><br>'
+            . '<table class="order-print-header"><tr>'
+            . '<td class="order-print-brand">'
+            . $logoHtml
+            . '<div class="order-print-contact">'
             . ($addressLine !== '' ? Helpers::e($addressLine) . '<br>' : '')
             . Helpers::e($phoneEmail)
-            . '</td><td class="order-print-doc-meta">'
+            . '</div></td>'
+            . '<td class="order-print-doc-meta">'
             . '<h1>' . Helpers::e($docTitle) . '</h1>'
             . '<p><strong>Order number:</strong> ' . Helpers::e($ref) . '</p>'
-            . $created
+            . ($createdDisplay !== '' ? '<p><strong>Date:</strong> ' . Helpers::e($createdDisplay) . '</p>' : '')
             . '</td></tr></table>'
             . '<div class="order-print-ship"><h2>Customer</h2>'
             . '<p><strong>' . Helpers::e($name) . '</strong><br>'
@@ -185,9 +197,36 @@ html, body.order-print {
   vertical-align: top;
   padding: 0 0 10pt 0;
 }
-.order-print-header td:last-child { text-align: right; }
-.order-print-doc-meta h1 { font-size: 18pt; margin: 0 0 4pt; }
-.order-print-doc-meta p { margin: 2pt 0; }
+.order-print-brand { width: 58%; }
+.order-print-doc-meta {
+  width: 42%;
+  text-align: right;
+}
+.order-print-logo {
+  display: block;
+  max-width: 220pt;
+  max-height: 64pt;
+  width: auto;
+  height: auto;
+  margin: 0 0 8pt 0;
+}
+.order-print-logo-fallback {
+  display: block;
+  font-size: 16pt;
+  margin-bottom: 6pt;
+}
+.order-print-contact {
+  font-size: 10pt;
+  color: #444;
+  line-height: 1.4;
+}
+.order-print-doc-meta h1 {
+  font-size: 18pt;
+  margin: 0 0 6pt;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.order-print-doc-meta p { margin: 2pt 0; font-size: 11pt; }
 .order-print-ship h2 {
   font-size: 11pt;
   margin: 0 0 4pt;
@@ -228,5 +267,34 @@ html, body.order-print {
   .order-print-page-pad { padding: 0.5in !important; }
 }
 CSS;
+    }
+
+    private static function logoSrc(Config $config, bool $forPdf): string
+    {
+        $relative = 'assets/img/logo-full.png';
+        $absoluteUrl = $config->absoluteUrl($relative);
+
+        if (!$forPdf) {
+            return $absoluteUrl;
+        }
+
+        // Embed for Dompdf so production/local both work without remote fetch.
+        $candidates = [];
+        $sqlite = trim($config->sqlitePath);
+        if ($sqlite !== '') {
+            $candidates[] = dirname($sqlite, 2) . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'logo-full.png';
+            $candidates[] = dirname($sqlite) . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . 'img' . DIRECTORY_SEPARATOR . 'logo-full.png';
+        }
+        foreach ($candidates as $path) {
+            $real = realpath($path);
+            if ($real !== false && is_file($real)) {
+                $bytes = @file_get_contents($real);
+                if ($bytes !== false && $bytes !== '') {
+                    return 'data:image/png;base64,' . base64_encode($bytes);
+                }
+            }
+        }
+
+        return $absoluteUrl;
     }
 }
