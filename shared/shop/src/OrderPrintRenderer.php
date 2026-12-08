@@ -17,7 +17,8 @@ final class OrderPrintRenderer
      *   email?:string,
      *   css_href?:string,
      *   auto_print?:bool,
-     *   show_toolbar?:bool
+     *   show_toolbar?:bool,
+     *   for_pdf?:bool
      * } $opts
      */
     public static function html(Config $config, array $order, string $type, array $opts = []): string
@@ -39,11 +40,13 @@ final class OrderPrintRenderer
         $cssHref = trim((string) ($opts['css_href'] ?? ''));
         $autoPrint = !empty($opts['auto_print']) && !$isInvoice;
         $showToolbar = array_key_exists('show_toolbar', $opts) ? (bool) $opts['show_toolbar'] : true;
+        $forPdf = !empty($opts['for_pdf']);
 
-        $css = self::stylesheet();
-        $styleBlock = $cssHref !== ''
-            ? '<link rel="stylesheet" href="' . Helpers::e($cssHref) . '">'
-            : '<style>' . $css . '</style>';
+        // Always embed stylesheet for PDF (Dompdf). Browser pages may also link the asset.
+        $styleBlock = '<style>' . self::stylesheet($forPdf) . '</style>';
+        if ($cssHref !== '' && !$forPdf) {
+            $styleBlock = '<link rel="stylesheet" href="' . Helpers::e($cssHref) . '">' . $styleBlock;
+        }
 
         $addrHtml = '';
         if ($method !== 'Local pickup' && !empty($order['shipping_address_json'])) {
@@ -109,13 +112,7 @@ final class OrderPrintRenderer
 
         $phoneEmail = trim($phone . ($phone !== '' && $email !== '' ? ' · ' : '') . $email);
 
-        return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
-            . '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            . '<meta name="robots" content="noindex, nofollow">'
-            . '<title>' . Helpers::e($docTitle) . ' — ' . Helpers::e($ref) . '</title>'
-            . $styleBlock
-            . '</head><body class="order-print">'
-            . $toolbar
+        $inner = $toolbar
             . '<table class="order-print-header"><tr><td>'
             . '<strong>' . Helpers::e($company) . '</strong><br>'
             . ($addressLine !== '' ? Helpers::e($addressLine) . '<br>' : '')
@@ -125,92 +122,110 @@ final class OrderPrintRenderer
             . '<p><strong>Order number:</strong> ' . Helpers::e($ref) . '</p>'
             . $created
             . '</td></tr></table>'
-            . '<section class="order-print-ship"><h2>Customer</h2>'
+            . '<div class="order-print-ship"><h2>Customer</h2>'
             . '<p><strong>' . Helpers::e($name) . '</strong><br>'
             . Helpers::e((string) ($order['email'] ?? '')) . '<br>'
             . (!empty($order['phone']) ? Helpers::e((string) $order['phone']) . '<br>' : '')
             . '<span class="muted">' . Helpers::e($method) . '</span></p>'
             . $addrHtml
-            . '</section>'
+            . '</div>'
             . '<table class="order-print-lines"><thead><tr><th>Item</th><th>Qty</th>'
             . ($isInvoice ? '<th class="num">Amount</th>' : '')
             . '</tr></thead><tbody>' . $rows . '</tbody></table>'
             . $totals
-            . $foot
+            . $foot;
+
+        // Dompdf ignores @page margins reliably — pad via a full-page table cell.
+        if ($forPdf) {
+            $body = '<table class="order-print-page" width="100%" cellspacing="0" cellpadding="0"><tr>'
+                . '<td class="order-print-page-pad">' . $inner . '</td></tr></table>';
+        } else {
+            $body = '<div class="order-print-page-pad">' . $inner . '</div>';
+        }
+
+        return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+            . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            . '<meta name="robots" content="noindex, nofollow">'
+            . '<title>' . Helpers::e($docTitle) . ' — ' . Helpers::e($ref) . '</title>'
+            . $styleBlock
+            . '</head><body class="order-print">'
+            . $body
             . $autoPrintScript
             . '</body></html>';
     }
 
-    public static function stylesheet(): string
+    public static function stylesheet(bool $forPdf = false): string
     {
-        return <<<'CSS'
-@page { margin: 0.65in; }
-html, body { margin: 0; padding: 0; }
-.order-print {
+        $pad = $forPdf
+            ? '.order-print-page-pad { padding: 54pt 54pt 54pt 54pt; }' // 0.75in
+            : '.order-print-page-pad { padding: 0.65in; box-sizing: border-box; }';
+
+        return <<<CSS
+@page { size: letter; margin: 0.65in; }
+html, body.order-print {
+  margin: 0;
+  padding: 0;
   font-family: DejaVu Sans, Helvetica, Arial, sans-serif;
   font-size: 14px;
   line-height: 1.45;
   color: #111;
   background: #fff;
-  max-width: 8.5in;
-  margin: 0 auto;
-  padding: 0.15in 0.1in 0.25in;
-  box-sizing: border-box;
 }
+.order-print-page { width: 100%; border-collapse: collapse; }
+{$pad}
 .order-print-toolbar { margin-bottom: 1rem; }
 .order-print-toolbar button { padding: 0.5rem 1rem; font-size: 1rem; cursor: pointer; }
 .order-print-header {
   width: 100%;
   border-collapse: collapse;
   border-bottom: 2px solid #1a4d2e;
-  padding-bottom: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 12pt;
 }
 .order-print-header td {
   vertical-align: top;
-  padding: 0 0 0.75rem 0;
+  padding: 0 0 10pt 0;
 }
 .order-print-header td:last-child { text-align: right; }
-.order-print-doc-meta h1 { font-size: 1.35rem; margin: 0 0 0.35rem; }
-.order-print-doc-meta p { margin: 0.15rem 0; }
+.order-print-doc-meta h1 { font-size: 18pt; margin: 0 0 4pt; }
+.order-print-doc-meta p { margin: 2pt 0; }
 .order-print-ship h2 {
-  font-size: 1rem;
-  margin: 0 0 0.35rem;
+  font-size: 11pt;
+  margin: 0 0 4pt;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: #444;
 }
-.order-print-lines { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+.order-print-lines { width: 100%; border-collapse: collapse; margin: 12pt 0; }
 .order-print-lines th,
 .order-print-lines td {
   border-bottom: 1px solid #ddd;
-  padding: 0.5rem 0.35rem;
+  padding: 6pt 4pt;
   vertical-align: top;
   text-align: left;
 }
 .order-print-lines th.num,
 .order-print-lines td.num { text-align: right; white-space: nowrap; }
 .order-print-colors {
-  margin-top: 0.35rem;
-  padding: 0.4rem 0.5rem;
+  margin-top: 4pt;
+  padding: 6pt 8pt;
   background: #f6f6f0;
   border-left: 3px solid #1a4d2e;
-  font-size: 0.92em;
+  font-size: 12pt;
   white-space: pre-wrap;
 }
-.order-print-totals { margin-left: auto; max-width: 280px; text-align: right; }
-.order-print-totals p { margin: 0.2rem 0; }
+.order-print-totals { margin-left: auto; width: 220pt; text-align: right; }
+.order-print-totals p { margin: 2pt 0; }
 .order-print-total {
-  font-size: 1.05rem;
-  margin-top: 0.5rem !important;
-  padding-top: 0.5rem;
+  font-size: 12pt;
+  margin-top: 6pt !important;
+  padding-top: 6pt;
   border-top: 1px solid #ccc;
 }
 .muted { color: #555; }
-.order-print-foot { margin-top: 1.5rem; font-size: 0.9rem; }
+.order-print-foot { margin-top: 16pt; font-size: 11pt; }
 @media print {
   .no-print { display: none !important; }
-  .order-print { max-width: none; padding: 0; }
+  .order-print-page-pad { padding: 0.5in !important; }
 }
 CSS;
     }

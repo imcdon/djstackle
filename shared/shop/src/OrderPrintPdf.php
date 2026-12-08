@@ -17,12 +17,15 @@ final class OrderPrintPdf
         $html = OrderPrintRenderer::html($config, $order, $type, array_merge($branding, [
             'show_toolbar' => false,
             'auto_print' => false,
+            'for_pdf' => true,
         ]));
 
         $options = new Options();
         $options->set('isRemoteEnabled', true);
         $options->set('isHtml5ParserEnabled', true);
         $options->set('defaultFont', 'DejaVu Sans');
+        $options->set('defaultMediaType', 'print');
+        $options->set('isFontSubsettingEnabled', true);
 
         $dompdf = new Dompdf($options);
         $dompdf->loadHtml($html);
