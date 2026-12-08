@@ -19,9 +19,16 @@ final class Mailer
 
     /**
      * @param list<string> $cc
+     * @param list<array{filename:string,bytes:string,mime?:string}> $attachments
      */
-    public function send(string $to, string $subject, string $htmlBody, ?string $textBody = null, array $cc = []): bool
-    {
+    public function send(
+        string $to,
+        string $subject,
+        string $htmlBody,
+        ?string $textBody = null,
+        array $cc = [],
+        array $attachments = [],
+    ): bool {
         if ($to === '') {
             return false;
         }
@@ -48,11 +55,15 @@ final class Mailer
                 @mkdir($logDir, 0775, true);
             }
             $ccPart = $ccAddrs !== [] ? ' CC:' . implode(',', $ccAddrs) : '';
+            $attPart = $attachments !== []
+                ? ' ATTACH:' . implode(',', array_map(static fn (array $a): string => $a['filename'], $attachments))
+                : '';
             $entry = sprintf(
-                "[%s] TO:%s%s SUBJECT:%s\n%s\n\n",
+                "[%s] TO:%s%s%s SUBJECT:%s\n%s\n\n",
                 date('c'),
                 $to,
                 $ccPart,
+                $attPart,
                 $subject,
                 $textBody ?? strip_tags($htmlBody)
             );
@@ -70,9 +81,22 @@ final class Mailer
             $mail->Password = (string) ($this->config->smtp['pass'] ?? '');
             $mail->SMTPSecure = (string) ($this->config->smtp['secure'] ?? PHPMailer::ENCRYPTION_STARTTLS);
             $mail->setFrom($this->config->mailFrom, $this->config->mailFromName);
+            $replyTo = trim($this->config->ownerEmail !== '' ? $this->config->ownerEmail : $this->config->siteEmail);
+            if ($replyTo !== '' && filter_var($replyTo, FILTER_VALIDATE_EMAIL)) {
+                $mail->addReplyTo($replyTo, $this->config->siteName);
+            }
             $mail->addAddress($to);
             foreach ($ccAddrs as $ccAddr) {
                 $mail->addCC($ccAddr);
+            }
+            foreach ($attachments as $attachment) {
+                $filename = (string) ($attachment['filename'] ?? 'attachment.bin');
+                $bytes = (string) ($attachment['bytes'] ?? '');
+                if ($bytes === '') {
+                    continue;
+                }
+                $mime = (string) ($attachment['mime'] ?? 'application/octet-stream');
+                $mail->addStringAttachment($bytes, $filename, PHPMailer::ENCODING_BASE64, $mime);
             }
             $mail->Subject = $subject;
             $mail->isHTML(true);
@@ -141,9 +165,17 @@ final class Mailer
         if ($to === '') {
             return;
         }
-        $number = (string) ($order['order_number'] ?? '');
-        $html = $this->orderEmailHtml($order, false);
-        $this->send($to, 'Order ' . $number . ' — ' . $this->config->siteName, $html);
+        $ref = Orders::displayReference($order);
+        $built = OrderEmail::build($this->config, $order, false);
+        $attachments = $this->orderPrintAttachments($order, $ref);
+        $this->send(
+            $to,
+            'Order Confirmation: Order number ' . $ref,
+            $built['html'],
+            $built['text'],
+            [],
+            $attachments,
+        );
     }
 
     /**
@@ -153,74 +185,45 @@ final class Mailer
      */
     public function ownerNewOrder(array $order): void
     {
-        $number = (string) ($order['order_number'] ?? '');
-        $html = $this->orderEmailHtml($order, true);
-        $this->sendOwnerNotification('New order ' . $number . ' — ' . $this->config->siteName, $html);
+        $ref = Orders::displayReference($order);
+        $built = OrderEmail::build($this->config, $order, true);
+        $this->sendOwnerNotification('New Order (' . $ref . ')', $built['html'], $built['text']);
     }
 
     /**
      * @param array<string,mixed> $order
+     * @return list<array{filename:string,bytes:string,mime:string}>
      */
-    private function orderEmailHtml(array $order, bool $forOwner): string
+    private function orderPrintAttachments(array $order, string $ref): array
     {
-        $number = Helpers::e((string) ($order['order_number'] ?? ''));
-        $name = Helpers::e((string) ($order['shipping_name'] ?? ''));
-        $email = Helpers::e((string) ($order['email'] ?? ''));
-        $method = ((string) ($order['shipping_method'] ?? 'flat')) === 'pickup' ? 'Pickup' : 'Shipping';
-        $lines = '';
-        foreach ($order['items'] ?? [] as $item) {
-            $label = Helpers::e((string) ($item['name'] ?? 'Item'));
-            $vname = trim((string) ($item['variation_name'] ?? ''));
-            if ($vname !== '' && !in_array($vname, ['Default', 'Regular'], true)) {
-                $label .= ' <span style="color:#666">(' . Helpers::e($vname) . ')</span>';
+        $safeRef = preg_replace('/[^A-Za-z0-9_-]+/', '-', $ref) ?: 'order';
+        $out = [];
+        try {
+            $packing = OrderPrintPdf::generate($this->config, $order, OrderPrint::TYPE_PACKING);
+            if ($packing !== '') {
+                $out[] = [
+                    'filename' => 'packing-slip-' . $safeRef . '.pdf',
+                    'bytes' => $packing,
+                    'mime' => 'application/pdf',
+                ];
             }
-            $note = trim((string) ($item['line_note'] ?? ''));
-            if ($note !== '') {
-                $label .= '<div style="color:#555;font-size:.9em;margin-top:.25rem;white-space:pre-wrap">'
-                    . Helpers::e($note)
-                    . '</div>';
+            $invoice = OrderPrintPdf::generate($this->config, $order, OrderPrint::TYPE_INVOICE);
+            if ($invoice !== '') {
+                $out[] = [
+                    'filename' => 'invoice-' . $safeRef . '.pdf',
+                    'bytes' => $invoice,
+                    'mime' => 'application/pdf',
+                ];
             }
-            $lines .= '<tr><td style="padding:.35rem 0;vertical-align:top">' . $label
-                . ' × ' . (int) ($item['quantity'] ?? 0) . '</td>'
-                . '<td style="padding:.35rem 0;text-align:right;vertical-align:top">'
-                . Helpers::e(Helpers::money((int) ($item['line_total_cents'] ?? 0)))
-                . '</td></tr>';
+        } catch (\Throwable $e) {
+            $logDir = dirname($this->config->sqlitePath);
+            @file_put_contents(
+                $logDir . '/mail.log',
+                '[' . date('c') . '] PDF attach skipped: ' . $e->getMessage() . "\n",
+                FILE_APPEND
+            );
         }
 
-        $addr = '';
-        $rawAddr = $order['shipping_address_json'] ?? null;
-        if (is_string($rawAddr) && $rawAddr !== '') {
-            $a = json_decode($rawAddr, true);
-            if (is_array($a) && ($a['line1'] ?? '') !== '') {
-                $parts = array_filter([
-                    $a['line1'] ?? '',
-                    $a['line2'] ?? '',
-                    trim(($a['city'] ?? '') . ', ' . ($a['state'] ?? '') . ' ' . ($a['postal'] ?? '')),
-                ]);
-                $addr = '<p style="margin:.5rem 0">' . Helpers::e(implode("\n", $parts)) . '</p>';
-            }
-        }
-
-        $intro = $forOwner
-            ? '<p>New paid order on ' . Helpers::e($this->config->siteName) . '.</p>'
-            : '<p>Thanks for your order at ' . Helpers::e($this->config->siteName) . '.</p>';
-
-        return $intro
-            . '<p><strong>Order ' . $number . '</strong></p>'
-            . ($forOwner ? '<p>Customer: ' . $name . ' &lt;' . $email . '&gt;</p>' : '')
-            . '<p>Fulfillment: ' . Helpers::e($method) . '</p>'
-            . $addr
-            . '<table style="width:100%;border-collapse:collapse;margin:1rem 0">' . $lines . '</table>'
-            . '<p>Subtotal: ' . Helpers::e(Helpers::money((int) ($order['subtotal_cents'] ?? 0))) . '<br>'
-            . 'Shipping: ' . Helpers::e(Helpers::money((int) ($order['shipping_cents'] ?? 0))) . '<br>'
-            . 'Tax: ' . Helpers::e(Helpers::money((int) ($order['tax_cents'] ?? 0))) . '<br>'
-            . ((int) ($order['discount_cents'] ?? 0) > 0
-                ? 'Discount: −' . Helpers::e(Helpers::money((int) $order['discount_cents'])) . '<br>'
-                : '')
-            . '<strong>Total: ' . Helpers::e(Helpers::money((int) ($order['total_cents'] ?? 0))) . '</strong></p>'
-            . ($forOwner
-                ? '<p>Fulfill this order in the Square Dashboard.</p>'
-                : '<p>We will follow up with shipping or pickup details. Questions? Reply to this email or contact '
-                    . Helpers::e($this->config->siteEmail) . '.</p>');
+        return $out;
     }
 }

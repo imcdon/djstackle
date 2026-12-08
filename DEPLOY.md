@@ -27,12 +27,14 @@ Brand assets live in `assets/img/` (`logo-nav.png`, `logo-full.png`, `favicon.pn
 4. Webhooks (sandbox or production): subscribe to  
    `payment.updated`, `inventory.count.updated`, `catalog.version.updated`  
    Notification URL must match `square_webhook_notification_url` exactly. Paste signature key into config.
-5. **SMTP in `shop-config.php`** — required for real order emails (customer confirmation + owner alert).  
-   Square’s Payments API does **not** email receipts (Payment Links did). Without SMTP, messages are written to `data/mail.log` only.
-6. cPanel cron (hourly):  
+5. **SMTP in `shop-config.php`** — required for order emails (one customer confirmation + owner/CC alert with packing slip and invoice links).  
+   Set `order_print_hmac_secret` to a long random string (`php bin/generate-order-print-secret.php`). Without it, print links in email are omitted.
+6. Optional **admin 2FA:** `php bin/setup-admin-2fa.php` → add `admin_totp_secret` to `shop-config.php`.
+7. **Legacy:** Square’s Payments API does not replace your site confirmation email. Without SMTP, messages go to `data/mail.log` only.
+8. cPanel cron (hourly):  
    `php $HOME/.../clients/djstackle/bin/abandoned-carts.php`
-7. Gift cards: enable Square Gift Cards in the Dashboard (selling + accepting). Purchase URL → `gift_card_purchase_url` (production eGift: `https://app.squareup.com/gift/MLPZ0ZPTA8FYA/order`). Redemption is on-site checkout (Web Payments SDK gift card field).
-8. **Apple Pay (production / HTTPS only):**  
+9. Gift cards: enable Square Gift Cards in the Dashboard (selling + accepting). Purchase URL → `gift_card_purchase_url` (production eGift: `https://app.squareup.com/gift/MLPZ0ZPTA8FYA/order`). Redemption is on-site checkout (Web Payments SDK gift card field).
+10. **Apple Pay (production / HTTPS only):**  
    Developer Console → app → Apple Pay → add `djstackle.com` → download the association file → save as  
    `clients/djstackle/.well-known/apple-developer-merchantid-domain-association` (no extension).  
    Cannot be tested on localhost HTTP.

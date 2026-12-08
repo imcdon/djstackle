@@ -1,0 +1,212 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Webstar\Shop;
+
+/**
+ * Builds packing slip / invoice HTML for browser print and PDF.
+ */
+final class OrderPrintRenderer
+{
+    /**
+     * @param array{
+     *   company_name?:string,
+     *   address_line?:string,
+     *   phone?:string,
+     *   email?:string,
+     *   css_href?:string,
+     *   auto_print?:bool,
+     *   show_toolbar?:bool
+     * } $opts
+     */
+    public static function html(Config $config, array $order, string $type, array $opts = []): string
+    {
+        if (!OrderPrint::isValidType($type)) {
+            throw new \InvalidArgumentException('Invalid print type');
+        }
+
+        $ref = Orders::displayReference($order);
+        $isInvoice = $type === OrderPrint::TYPE_INVOICE;
+        $docTitle = $isInvoice ? 'Invoice' : 'Packing slip';
+        $name = Orders::customerDisplayName($order);
+        $method = ((string) ($order['shipping_method'] ?? 'flat')) === 'pickup' ? 'Local pickup' : 'Shipping';
+
+        $company = trim((string) ($opts['company_name'] ?? $config->siteName));
+        $addressLine = trim((string) ($opts['address_line'] ?? ''));
+        $phone = trim((string) ($opts['phone'] ?? $config->supportPhone));
+        $email = trim((string) ($opts['email'] ?? $config->siteEmail));
+        $cssHref = trim((string) ($opts['css_href'] ?? ''));
+        $autoPrint = !empty($opts['auto_print']) && !$isInvoice;
+        $showToolbar = array_key_exists('show_toolbar', $opts) ? (bool) $opts['show_toolbar'] : true;
+
+        $css = self::stylesheet();
+        $styleBlock = $cssHref !== ''
+            ? '<link rel="stylesheet" href="' . Helpers::e($cssHref) . '">'
+            : '<style>' . $css . '</style>';
+
+        $addrHtml = '';
+        if ($method !== 'Local pickup' && !empty($order['shipping_address_json'])) {
+            $a = json_decode((string) $order['shipping_address_json'], true);
+            if (is_array($a) && ($a['line1'] ?? '') !== '') {
+                $addrHtml = '<p class="order-print-address">'
+                    . Helpers::e((string) ($a['line1'] ?? '')) . '<br>';
+                if (!empty($a['line2'])) {
+                    $addrHtml .= Helpers::e((string) $a['line2']) . '<br>';
+                }
+                $addrHtml .= Helpers::e(trim(($a['city'] ?? '') . ', ' . ($a['state'] ?? '') . ' ' . ($a['postal'] ?? '')))
+                    . '</p>';
+            }
+        }
+
+        $rows = '';
+        foreach ($order['items'] ?? [] as $item) {
+            $vn = trim((string) ($item['variation_name'] ?? ''));
+            $vnHtml = ($vn !== '' && !in_array($vn, ['Default', 'Regular'], true))
+                ? '<span class="muted"> (' . Helpers::e($vn) . ')</span>'
+                : '';
+            $note = Orders::formatLineNoteForDisplay((string) ($item['line_note'] ?? ''));
+            $noteHtml = $note !== ''
+                ? '<div class="order-print-colors"><strong>Color selections</strong><br>'
+                    . nl2br(Helpers::e($note)) . '</div>'
+                : '';
+            $amountCell = $isInvoice
+                ? '<td class="num">' . Helpers::e(Helpers::money((int) ($item['line_total_cents'] ?? 0))) . '</td>'
+                : '';
+            $rows .= '<tr><td>' . Helpers::e((string) ($item['name'] ?? 'Item')) . $vnHtml . $noteHtml
+                . '</td><td>' . (int) ($item['quantity'] ?? 0) . '</td>' . $amountCell . '</tr>';
+        }
+
+        $totals = '';
+        if ($isInvoice) {
+            $totals = '<div class="order-print-totals">'
+                . '<p>Subtotal: ' . Helpers::e(Helpers::money((int) ($order['subtotal_cents'] ?? 0))) . '</p>'
+                . '<p>Shipping: ' . Helpers::e(Helpers::money((int) ($order['shipping_cents'] ?? 0))) . '</p>'
+                . '<p>Tax: ' . Helpers::e(Helpers::money((int) ($order['tax_cents'] ?? 0))) . '</p>';
+            if ((int) ($order['discount_cents'] ?? 0) > 0) {
+                $totals .= '<p>Discount: −' . Helpers::e(Helpers::money((int) $order['discount_cents'])) . '</p>';
+            }
+            $totals .= '<p class="order-print-total"><strong>Total: '
+                . Helpers::e(Helpers::money((int) ($order['total_cents'] ?? 0)))
+                . '</strong> (Paid)</p></div>';
+        }
+
+        $toolbar = $showToolbar
+            ? '<div class="order-print-toolbar no-print"><button type="button" onclick="window.print()">Print</button></div>'
+            : '';
+
+        $foot = !$isInvoice
+            ? '<p class="order-print-foot muted">Pack each line as listed. Color selections are required for custom box builds.</p>'
+            : '';
+
+        $autoPrintScript = $autoPrint
+            ? '<script>window.addEventListener("load",function(){setTimeout(function(){window.print();},200);});</script>'
+            : '';
+
+        $created = !empty($order['created_at'])
+            ? '<p class="muted">' . Helpers::e((string) $order['created_at']) . '</p>'
+            : '';
+
+        $phoneEmail = trim($phone . ($phone !== '' && $email !== '' ? ' · ' : '') . $email);
+
+        return '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+            . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            . '<meta name="robots" content="noindex, nofollow">'
+            . '<title>' . Helpers::e($docTitle) . ' — ' . Helpers::e($ref) . '</title>'
+            . $styleBlock
+            . '</head><body class="order-print">'
+            . $toolbar
+            . '<header class="order-print-header"><div>'
+            . '<strong>' . Helpers::e($company) . '</strong><br>'
+            . ($addressLine !== '' ? Helpers::e($addressLine) . '<br>' : '')
+            . Helpers::e($phoneEmail)
+            . '</div><div class="order-print-doc-meta">'
+            . '<h1>' . Helpers::e($docTitle) . '</h1>'
+            . '<p><strong>Order number:</strong> ' . Helpers::e($ref) . '</p>'
+            . $created
+            . '</div></header>'
+            . '<section class="order-print-ship"><h2>Customer</h2>'
+            . '<p><strong>' . Helpers::e($name) . '</strong><br>'
+            . Helpers::e((string) ($order['email'] ?? '')) . '<br>'
+            . (!empty($order['phone']) ? Helpers::e((string) $order['phone']) . '<br>' : '')
+            . '<span class="muted">' . Helpers::e($method) . '</span></p>'
+            . $addrHtml
+            . '</section>'
+            . '<table class="order-print-lines"><thead><tr><th>Item</th><th>Qty</th>'
+            . ($isInvoice ? '<th class="num">Amount</th>' : '')
+            . '</tr></thead><tbody>' . $rows . '</tbody></table>'
+            . $totals
+            . $foot
+            . $autoPrintScript
+            . '</body></html>';
+    }
+
+    public static function stylesheet(): string
+    {
+        return <<<'CSS'
+.order-print {
+  font-family: DejaVu Sans, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #111;
+  background: #fff;
+  max-width: 8.5in;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 2rem;
+}
+.order-print-toolbar { margin-bottom: 1rem; }
+.order-print-toolbar button { padding: 0.5rem 1rem; font-size: 1rem; cursor: pointer; }
+.order-print-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  border-bottom: 2px solid #1a4d2e;
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+}
+.order-print-doc-meta h1 { font-size: 1.35rem; margin: 0 0 0.35rem; }
+.order-print-doc-meta p { margin: 0.15rem 0; }
+.order-print-ship h2 {
+  font-size: 1rem;
+  margin: 0 0 0.35rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #444;
+}
+.order-print-lines { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+.order-print-lines th,
+.order-print-lines td {
+  border-bottom: 1px solid #ddd;
+  padding: 0.5rem 0.35rem;
+  vertical-align: top;
+  text-align: left;
+}
+.order-print-lines th.num,
+.order-print-lines td.num { text-align: right; white-space: nowrap; }
+.order-print-colors {
+  margin-top: 0.35rem;
+  padding: 0.4rem 0.5rem;
+  background: #f6f6f0;
+  border-left: 3px solid #1a4d2e;
+  font-size: 0.92em;
+  white-space: pre-wrap;
+}
+.order-print-totals { margin-left: auto; max-width: 280px; text-align: right; }
+.order-print-totals p { margin: 0.2rem 0; }
+.order-print-total {
+  font-size: 1.05rem;
+  margin-top: 0.5rem !important;
+  padding-top: 0.5rem;
+  border-top: 1px solid #ccc;
+}
+.muted { color: #555; }
+.order-print-foot { margin-top: 1.5rem; font-size: 0.9rem; }
+@media print {
+  .no-print { display: none !important; }
+  .order-print { padding: 0; }
+  @page { margin: 0.6in; }
+}
+CSS;
+    }
+}

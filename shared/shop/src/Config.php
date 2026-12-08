@@ -42,6 +42,8 @@ final class Config
         public readonly string $timezone,
         public readonly bool $demoMode,
         public readonly array $lineNoteRequiredSlugs = [],
+        public readonly string $orderPrintHmacSecret = '',
+        public readonly string $adminTotpSecret = '',
     ) {
     }
 
@@ -129,6 +131,8 @@ final class Config
             timezone: (string) ($cfg['timezone'] ?? 'America/Detroit'),
             demoMode: $demo,
             lineNoteRequiredSlugs: array_values(array_unique($lineNoteSlugs)),
+            orderPrintHmacSecret: (string) ($cfg['order_print_hmac_secret'] ?? ''),
+            adminTotpSecret: (string) ($cfg['admin_totp_secret'] ?? ''),
         );
     }
 

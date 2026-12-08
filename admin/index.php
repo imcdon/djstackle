@@ -3,30 +3,28 @@
 declare(strict_types=1);
 
 require dirname(__DIR__) . '/includes/config.php';
+require dirname(__DIR__) . '/includes/admin-auth.php';
 
 use Webstar\Shop\Helpers;
 use Webstar\Shop\Reviews;
 
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start();
-}
-$authed = !empty($_SESSION['djt_admin']);
-
 if (isset($_GET['logout'])) {
-    unset($_SESSION['djt_admin']);
+    adminLogout();
     header('Location: ' . url('admin/'));
     exit;
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'login') {
-    $pass = (string) ($_POST['password'] ?? '');
-    if ($shopConfig->adminPasswordHash && password_verify($pass, $shopConfig->adminPasswordHash)) {
-        $_SESSION['djt_admin'] = true;
-        $authed = true;
-    } else {
-        $loginError = 'Invalid password.';
+$loginError = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $loginError = adminHandleLoginPost($_POST);
+    if ($loginError === null && adminIsAuthed()) {
+        header('Location: ' . url('admin/'));
+        exit;
     }
 }
+
+$authed = adminIsAuthed();
+$totpPending = !empty($_SESSION['djt_admin_pending']);
 
 if ($authed && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string) ($_POST['action'] ?? '');
@@ -52,13 +50,23 @@ require dirname(__DIR__) . '/includes/header.php';
 if (!$authed):
 ?>
 <section class="section"><div class="container" style="max-width:420px">
-  <form method="post" class="card account-form">
-    <h1>Admin</h1>
-    <?php if (!empty($loginError)): ?><div class="flash err"><?= Helpers::e($loginError) ?></div><?php endif; ?>
-    <input type="hidden" name="action" value="login">
-    <label>Password<input type="password" name="password" required></label>
-    <button class="btn btn-primary" type="submit">Sign in</button>
-  </form>
+  <?php if ($totpPending): ?>
+    <form method="post" class="card account-form">
+      <h1>Two-factor authentication</h1>
+      <?php if ($loginError): ?><div class="flash err"><?= Helpers::e($loginError) ?></div><?php endif; ?>
+      <input type="hidden" name="action" value="verify_totp">
+      <label>Authentication code<input type="text" name="totp_code" inputmode="numeric" autocomplete="one-time-code" required autofocus></label>
+      <button class="btn btn-primary" type="submit">Verify</button>
+    </form>
+  <?php else: ?>
+    <form method="post" class="card account-form">
+      <h1>Admin</h1>
+      <?php if ($loginError): ?><div class="flash err"><?= Helpers::e($loginError) ?></div><?php endif; ?>
+      <input type="hidden" name="action" value="login">
+      <label>Password<input type="password" name="password" required></label>
+      <button class="btn btn-primary" type="submit">Sign in</button>
+    </form>
+  <?php endif; ?>
 </div></section>
 <?php
 require dirname(__DIR__) . '/includes/footer.php';
@@ -69,6 +77,7 @@ $pending = Reviews::make($shopConfig)->pending();
 $productCount = (int) \Webstar\Shop\Db::pdo()->query('SELECT COUNT(*) FROM products')->fetchColumn();
 $openCarts = (int) \Webstar\Shop\Db::pdo()->query("SELECT COUNT(*) FROM carts WHERE status='open' AND email IS NOT NULL")->fetchColumn();
 $alerts = (int) \Webstar\Shop\Db::pdo()->query('SELECT COUNT(*) FROM stock_alerts WHERE notified_at IS NULL')->fetchColumn();
+$orderCount = (int) \Webstar\Shop\Db::pdo()->query('SELECT COUNT(*) FROM orders')->fetchColumn();
 ?>
 <section class="page-hero"><div class="container" style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap">
   <h1>Shop admin</h1>
@@ -76,8 +85,16 @@ $alerts = (int) \Webstar\Shop\Db::pdo()->query('SELECT COUNT(*) FROM stock_alert
 </div></section>
 <section class="section" style="padding-top:0"><div class="container stack">
   <?php if (!empty($syncMsg)): ?><div class="flash ok"><?= Helpers::e($syncMsg) ?></div><?php endif; ?>
-  <div class="flash info">Orders, packing, shipping, and pickup are managed in the <strong>Square Dashboard</strong> (and Square app). This admin is only for site catalog sync and review moderation.</div>
+  <div class="flash info">Print packing slips and invoices under <strong>Orders</strong>. Payments and shipping labels stay in Square.
+    <?php
+      $h = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+      if (str_contains($h, 'localhost') || str_contains($h, '127.0.0.1')):
+    ?>
+      <a href="<?= Helpers::e(url('admin/preview-fulfillment.php')) ?>">Preview emails &amp; print layouts</a>
+    <?php endif; ?>
+  </div>
   <div class="product-grid">
+    <div class="card"><strong><?= $orderCount ?></strong><div class="muted">Orders</div><p><a href="<?= Helpers::e(url('admin/orders.php')) ?>">View orders →</a></p></div>
     <div class="card"><strong><?= $productCount ?></strong><div class="muted">Products (cached)</div></div>
     <div class="card"><strong><?= $openCarts ?></strong><div class="muted">Open carts w/ email</div></div>
     <div class="card"><strong><?= $alerts ?></strong><div class="muted">Stock alerts</div></div>

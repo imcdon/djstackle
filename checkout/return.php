@@ -8,8 +8,9 @@ use Webstar\Shop\Helpers;
 use Webstar\Shop\Orders;
 
 $order = null;
-if (!empty($_GET['order'])) {
-    $order = Orders::make($shopConfig)->getByNumber((string) $_GET['order']);
+$refParam = trim((string) ($_GET['ref'] ?? $_GET['order'] ?? ''));
+if ($refParam !== '') {
+    $order = Orders::make($shopConfig)->getByReference($refParam);
     if ($order) {
         $shopCart->markConverted($order['id']);
         // ensure session cart is empty after thank-you
@@ -36,8 +37,11 @@ require dirname(__DIR__) . '/includes/header.php';
     <div class="flash ok">Your payment went through.</div>
     <div class="card">
       <?php if ($order): ?>
-        <p>Order <strong><?= Helpers::e($order['order_number']) ?></strong>
+        <p>Order number <strong><?= Helpers::e(Orders::displayReference($order)) ?></strong>
           — <?= Helpers::e(Helpers::money((int) $order['total_cents'])) ?></p>
+        <?php if (str_starts_with(Orders::displayReference($order), 'DEMO-')): ?>
+          <p class="muted">Demo order — not charged.</p>
+        <?php endif; ?>
         <?php if (!empty($order['items'])): ?>
           <ul>
             <?php foreach ($order['items'] as $item): ?>
@@ -46,19 +50,21 @@ require dirname(__DIR__) . '/includes/header.php';
                 <?php if (!empty($item['variation_name'])): ?>
                   <span class="muted">(<?= Helpers::e($item['variation_name']) ?>)</span>
                 <?php endif; ?>
-                × <?= (int) $item['quantity'] ?>
-                <?php if (!empty($item['line_note'])): ?>
-                  <div class="muted" style="margin-top:.25rem;white-space:pre-wrap"><?= Helpers::e((string) $item['line_note']) ?></div>
+                x <?= (int) $item['quantity'] ?>
+                <?php
+                $returnNote = Orders::formatLineNoteForDisplay((string) ($item['line_note'] ?? ''));
+                if ($returnNote !== ''): ?>
+                  <div class="muted" style="margin-top:.25rem;white-space:pre-wrap"><?= Helpers::e($returnNote) ?></div>
                 <?php endif; ?>
               </li>
             <?php endforeach; ?>
           </ul>
         <?php endif; ?>
       <?php endif; ?>
-      <p>A confirmation was sent to your email (when mail is configured). Shipping, pickup, and fulfillment are handled in the <strong>Square Dashboard</strong>.</p>
+      <p>A confirmation email was sent (when mail is configured) with your packing slip and invoice links.</p>
       <p class="muted">Questions? Call <a href="<?= Helpers::e($phone_href) ?>"><?= Helpers::e($phone) ?></a>
         or email <a href="<?= Helpers::e($email_href) ?>"><?= Helpers::e($email) ?></a>
-        <?php if ($order): ?>with order <?= Helpers::e($order['order_number']) ?><?php endif; ?>.</p>
+        <?php if ($order): ?>with order number <?= Helpers::e(Orders::displayReference($order)) ?><?php endif; ?>.</p>
       <p><a class="btn btn-primary" href="<?= Helpers::e(url('shop/')) ?>">Keep shopping</a></p>
     </div>
   </div>

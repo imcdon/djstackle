@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Webstar\Shop;
 
 use PDO;
+use Square\Payments\Requests\GetPaymentsRequest;
 
 final class Orders
 {
@@ -35,17 +36,21 @@ final class Orders
         $total = (int) ($cart['total_cents'] ?? ($subtotal + $shipping));
 
         $this->db->prepare(
-            'INSERT INTO orders (id, square_order_id, square_payment_id, order_number, email, status,
+            'INSERT INTO orders (id, square_order_id, square_payment_id, order_number, customer_reference, payment_provider, email, status,
               subtotal_cents, shipping_cents, tax_cents, total_cents, shipping_method, shipping_name)
-             VALUES (?,?,?,?,?,\'completed\',?,?,0,?,?,?)'
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
         )->execute([
             $orderId,
             $orderId,
             $paymentId,
             $orderNumber,
+            $orderNumber,
+            'demo',
             strtolower($email),
+            'completed',
             $subtotal,
             $shipping,
+            0,
             $total,
             $cart['shipping_method'] ?? 'flat',
             $cart['shipping_label'] ?? null,
@@ -102,7 +107,10 @@ final class Orders
         }
 
         $orderId = Db::newId('ord_');
-        $orderNumber = 'DJ' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
+        $customerReference = self::receiptFromPayment($payment);
+        if ($customerReference === '') {
+            $customerReference = self::fallbackReferenceFromPaymentId($payment?->getId());
+        }
         $email = strtolower((string) (
             $form['email']
             ?? $payment?->getBuyerEmailAddress()
@@ -120,19 +128,22 @@ final class Orders
         $addressJson = !empty($form['address']) ? json_encode($form['address']) : null;
 
         $this->db->prepare(
-            'INSERT INTO orders (id, square_order_id, square_payment_id, order_number, cart_id, account_id,
+            'INSERT INTO orders (id, square_order_id, square_payment_id, order_number, customer_reference, payment_provider, cart_id, account_id,
               email, phone, status, subtotal_cents, shipping_cents, tax_cents, discount_cents, total_cents,
               shipping_method, shipping_name, shipping_address_json, buyer_json, raw_json)
-             VALUES (?,?,?,?,?,?,?,?,\'completed\',?,?,?,?,?,?,?,?,?,?)'
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
         )->execute([
             $orderId,
             $squareOrderId,
             $payment?->getId(),
-            $orderNumber,
+            $customerReference,
+            $customerReference,
+            'square',
             $cartId,
             $accountId,
             $email,
             $form['phone'] ?? null,
+            'completed',
             $subtotal,
             $shipping,
             $tax,
@@ -238,20 +249,26 @@ final class Orders
         }
 
         $orderId = Db::newId('ord_');
-        $orderNumber = 'DJ' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
+        $customerReference = trim((string) ($payment['receipt_number'] ?? $payment['receiptNumber'] ?? ''));
+        if ($customerReference === '') {
+            $customerReference = self::fallbackReferenceFromPaymentId(is_string($paymentId) ? $paymentId : null);
+        }
         $email = strtolower((string) ($payment['buyer_email_address'] ?? $payment['buyerEmailAddress'] ?? 'customer@example.com'));
         $amount = (int) ($payment['amount_money']['amount'] ?? 0);
 
         $this->db->prepare(
-            'INSERT INTO orders (id, square_order_id, square_payment_id, order_number, email, status,
+            'INSERT INTO orders (id, square_order_id, square_payment_id, order_number, customer_reference, payment_provider, email, status,
               total_cents, subtotal_cents, raw_json, buyer_json)
-             VALUES (?,?,?,?,?,\'completed\',?,?,?,?)'
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?)'
         )->execute([
             $orderId,
             $squareOrderId,
             $paymentId,
-            $orderNumber,
+            $customerReference,
+            $customerReference,
+            'square',
             $email,
+            'completed',
             $amount,
             $amount,
             json_encode($payload),
@@ -295,8 +312,19 @@ final class Orders
 
     public function getByNumber(string $orderNumber): ?array
     {
-        $stmt = $this->db->prepare('SELECT * FROM orders WHERE order_number = ? COLLATE NOCASE');
-        $stmt->execute([$orderNumber]);
+        return $this->getByReference($orderNumber);
+    }
+
+    public function getByReference(string $reference): ?array
+    {
+        $reference = trim($reference);
+        if ($reference === '') {
+            return null;
+        }
+        $stmt = $this->db->prepare(
+            'SELECT * FROM orders WHERE customer_reference = ? COLLATE NOCASE OR order_number = ? COLLATE NOCASE LIMIT 1'
+        );
+        $stmt->execute([$reference, $reference]);
         $order = $stmt->fetch();
         if (!$order) {
             return null;
@@ -308,9 +336,9 @@ final class Orders
     public function lookup(string $email, string $orderNumber): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT * FROM orders WHERE email = ? COLLATE NOCASE AND order_number = ? COLLATE NOCASE LIMIT 1'
+            'SELECT * FROM orders WHERE email = ? COLLATE NOCASE AND (customer_reference = ? COLLATE NOCASE OR order_number = ? COLLATE NOCASE) LIMIT 1'
         );
-        $stmt->execute([strtolower(trim($email)), trim($orderNumber)]);
+        $stmt->execute([strtolower(trim($email)), trim($orderNumber), trim($orderNumber)]);
         $order = $stmt->fetch();
         if (!$order) {
             return null;
@@ -360,5 +388,136 @@ final class Orders
         $stmt = $this->db->prepare('SELECT * FROM order_items WHERE order_id = ?');
         $stmt->execute([$orderId]);
         return $stmt->fetchAll();
+    }
+
+    /** @param array<string,mixed> $order */
+    public static function displayReference(array $order): string
+    {
+        $ref = trim((string) ($order['customer_reference'] ?? ''));
+        if ($ref !== '') {
+            return $ref;
+        }
+
+        return trim((string) ($order['order_number'] ?? ''));
+    }
+
+    /** @param array<string,mixed> $order */
+    public static function customerDisplayName(array $order): string
+    {
+        $name = trim((string) ($order['shipping_name'] ?? ''));
+        if ($name !== '') {
+            return $name;
+        }
+        $raw = $order['buyer_json'] ?? null;
+        if (is_string($raw) && $raw !== '') {
+            $bj = json_decode($raw, true);
+            if (is_array($bj) && !empty($bj['name'])) {
+                return trim((string) $bj['name']);
+            }
+        }
+
+        return trim((string) ($order['email'] ?? ''));
+    }
+
+    public static function generateDemoReference(): string
+    {
+        return 'DEMO-' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
+    }
+
+    /** @param object|null $payment Square Payment */
+    public static function receiptFromPayment(?object $payment): string
+    {
+        if ($payment === null || !method_exists($payment, 'getReceiptNumber')) {
+            return '';
+        }
+
+        return trim((string) ($payment->getReceiptNumber() ?? ''));
+    }
+
+    public static function fallbackReferenceFromPaymentId(?string $paymentId): string
+    {
+        $paymentId = trim((string) $paymentId);
+        if ($paymentId === '') {
+            return 'SQ-' . strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
+        }
+
+        return 'SQ-' . strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $paymentId) ?? '', -8));
+    }
+
+    /**
+     * Replace legacy DJ… refs with Square receipt_number when possible.
+     *
+     * @param array<string,mixed> $order
+     * @return array<string,mixed>
+     */
+    public function withSquareReceipt(array $order, bool $persist = true): array
+    {
+        $ref = self::displayReference($order);
+        if ($ref === '' || !self::isLegacySiteReference($ref)) {
+            return $order;
+        }
+
+        $paymentId = trim((string) ($order['square_payment_id'] ?? ''));
+        if ($paymentId === '' || $this->config->demoMode) {
+            return $order;
+        }
+
+        try {
+            $square = SquareClientFactory::make($this->config);
+            $payment = $square->payments->get(new GetPaymentsRequest([
+                'paymentId' => $paymentId,
+            ]))->getPayment();
+            $receipt = self::receiptFromPayment($payment);
+            if ($receipt === '') {
+                return $order;
+            }
+            $order['customer_reference'] = $receipt;
+            $order['order_number'] = $receipt;
+            if ($persist) {
+                $orderId = (string) ($order['id'] ?? '');
+                if ($orderId !== '') {
+                    $this->db->prepare(
+                        'UPDATE orders SET order_number = ?, customer_reference = ?, updated_at = datetime(\'now\') WHERE id = ?'
+                    )->execute([$receipt, $receipt, $orderId]);
+                }
+            }
+        } catch (\Throwable) {
+            return $order;
+        }
+
+        return $order;
+    }
+
+    public static function isLegacySiteReference(string $ref): bool
+    {
+        $ref = trim($ref);
+
+        return $ref !== '' && preg_match('/^DJ[0-9A-F]+$/i', $ref) === 1;
+    }
+
+    /**
+     * Clean line notes for email/print (River Ready colors, etc.).
+     */
+    public static function formatLineNoteForDisplay(string $note): string
+    {
+        $note = str_replace(["\r\n", "\r"], "\n", $note);
+        // Strip zero-width / BOM / control chars (keep newlines and tabs).
+        $note = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $note) ?? $note;
+        $note = preg_replace('/[\x{200B}-\x{200D}\x{FEFF}]/u', '', $note) ?? $note;
+
+        $lines = [];
+        foreach (explode("\n", $note) as $line) {
+            $line = trim($line);
+            if ($line === '') {
+                continue;
+            }
+            // Drop junk-only lines such as "-1" from encoding/quantity glitches.
+            if (preg_match('/^[-–—]*\s*-?\d+\s*$/u', $line) === 1) {
+                continue;
+            }
+            $lines[] = $line;
+        }
+
+        return implode("\n", $lines);
     }
 }

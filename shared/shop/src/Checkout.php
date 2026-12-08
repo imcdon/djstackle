@@ -9,7 +9,9 @@ use Square\GiftCards\Requests\GetGiftCardFromNonceRequest;
 use Square\Orders\Requests\CalculateOrderRequest;
 use Square\Orders\Requests\GetOrdersRequest;
 use Square\Orders\Requests\PayOrderRequest;
+use Square\Orders\Requests\UpdateOrderRequest;
 use Square\Payments\Requests\CreatePaymentRequest;
+use Square\Payments\Requests\GetPaymentsRequest;
 use Square\Types\Address;
 use Square\Types\CreateOrderRequest;
 use Square\Types\Currency;
@@ -247,6 +249,19 @@ final class Checkout
                 ?? $squareOrder;
         }
 
+        if ($primaryPayment !== null && Orders::receiptFromPayment($primaryPayment) === '' && $primaryPayment->getId()) {
+            try {
+                $refetched = $square->payments->get(new GetPaymentsRequest([
+                    'paymentId' => (string) $primaryPayment->getId(),
+                ]))->getPayment();
+                if ($refetched !== null) {
+                    $primaryPayment = $refetched;
+                }
+            } catch (\Throwable) {
+                // non-fatal
+            }
+        }
+
         $local = Orders::make($this->config)->createFromSquareOrder(
             $squareOrder,
             $primaryPayment,
@@ -254,6 +269,9 @@ final class Checkout
             $form['account_id'] ?? null,
             $form,
         );
+
+        $reference = Orders::displayReference($local);
+        $this->patchSquareOrderReference($square, $squareOrder, $reference);
 
         $cart->attachPaymentLink('', '', $squareOrderId);
         $cart->markConverted((string) $local['id']);
@@ -274,11 +292,13 @@ final class Checkout
 
         $this->sendOrderEmails($local);
 
+        $ref = Orders::displayReference($local);
+
         return [
-            'order_number' => (string) $local['order_number'],
+            'order_number' => $ref,
             'order_id' => (string) $local['id'],
             'square_order_id' => $squareOrderId,
-            'redirect' => 'checkout/return.php?order=' . rawurlencode((string) $local['order_number']),
+            'redirect' => 'checkout/return.php?ref=' . rawurlencode($ref),
         ];
     }
 
@@ -601,7 +621,7 @@ final class Checkout
         $totals = $this->demoTotals($detailed, $form);
         $orderId = Db::newId('demo_ord_');
         $paymentId = Db::newId('demo_pay_');
-        $orderNumber = 'DEMO-' . strtoupper(substr(bin2hex(random_bytes(3)), 0, 6));
+        $orderNumber = Orders::generateDemoReference();
 
         $cartPayload = $detailed;
         $cartPayload['email'] = $form['email'];
@@ -639,8 +659,33 @@ final class Checkout
             'order_number' => $orderNumber,
             'order_id' => $orderId,
             'square_order_id' => null,
-            'redirect' => 'checkout/return.php?order=' . rawurlencode($orderNumber),
+            'redirect' => 'checkout/return.php?ref=' . rawurlencode($orderNumber),
         ];
+    }
+
+    private function patchSquareOrderReference($square, $squareOrder, string $reference): void
+    {
+        $reference = trim($reference);
+        if ($reference === '' || $squareOrder->getId() === null) {
+            return;
+        }
+        $version = $squareOrder->getVersion();
+        if ($version === null) {
+            return;
+        }
+        try {
+            $square->orders->update(new UpdateOrderRequest([
+                'orderId' => (string) $squareOrder->getId(),
+                'idempotencyKey' => bin2hex(random_bytes(16)),
+                'order' => new Order([
+                    'locationId' => $this->config->squareLocationId,
+                    'referenceId' => $reference,
+                    'version' => $version,
+                ]),
+            ]));
+        } catch (\Throwable) {
+            // non-fatal — local order and emails still work
+        }
     }
 
     /** @param array<string,mixed> $order */

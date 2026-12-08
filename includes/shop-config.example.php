@@ -22,7 +22,7 @@ $root = dirname(__DIR__);
 
 return [
     'site_name' => "DJ's Tackle",
-    'site_url' => 'https://djstackle.com',
+    'site_url' => 'http://localhost/webstar-business-solutions/clients/djstackle',
     'site_email' => 'djstackle20@gmail.com', // public NAP / customer-facing
     'owner_email' => 'djstackle20@gmail.com', // primary To for owner alerts
     // Extra inboxes CC'd on contact, dealer, and new-order owner notifications
@@ -68,6 +68,12 @@ return [
 
     // Admin password: change-me — generate with: php -r "echo password_hash('yourpass', PASSWORD_DEFAULT);"
     'admin_password_hash' => '$2y$10$CBElXXaApao1HDCAATr6f.kz2qhVezOI3uVg1pewEFN08e/xR7lBq',
+
+    // Signed packing slip / invoice links in order emails (random string; php bin/generate-order-print-secret.php)
+    'order_print_hmac_secret' => 'REPLACE_ME',
+
+    // Google Authenticator secret (base32). Empty = 2FA off. php bin/setup-admin-2fa.php
+    'admin_totp_secret' => '',
 
     'low_stock_threshold' => 5,
     'currency' => 'USD',
