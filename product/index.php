@@ -195,7 +195,7 @@ foreach ($variations as $v) {
                   <?php endforeach; ?>
                 </div>
               </fieldset>
-              <fieldset class="river-ready-field">
+              <fieldset class="river-ready-field" data-rr-weight-wrap>
                 <legend>Jig weight</legend>
                 <div class="variation-list river-ready-weights" role="radiogroup" aria-label="Jig weight" data-rr-weight>
                   <?php foreach ($river_ready_weights as [$weightLabel, $weightNote]): ?>

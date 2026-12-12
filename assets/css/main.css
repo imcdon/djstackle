@@ -2048,6 +2048,9 @@ body.product-page .product-qty input {
 .river-ready-field .variation-list {
   margin: 0;
 }
+.river-ready-field[data-rr-weight-wrap][hidden] {
+  display: none;
+}
 .river-ready-weights {
   display: grid;
   grid-template-columns: repeat(6, minmax(2.6rem, 1fr));

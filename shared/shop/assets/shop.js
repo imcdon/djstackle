@@ -40,6 +40,29 @@
     return document.body.getAttribute('data-river-ready-picker') === '1';
   }
 
+  function isRiverReadyWalleye15Style(style) {
+    return /walleye\s*1\.5/i.test(String(style ?? ''));
+  }
+
+  function riverReadyWeightNote() {
+    const styleBtn = qs('[data-rr-jig-style] [aria-checked="true"]');
+    const style = styleBtn ? styleBtn.getAttribute('data-rr-value') : '';
+    if (isRiverReadyWalleye15Style(style)) {
+      return '1.5 oz';
+    }
+    const wtEl = qs('[data-rr-weight] [aria-checked="true"]');
+    if (!wtEl) return '';
+    return (wtEl.getAttribute('data-rr-note') || wtEl.getAttribute('data-rr-value') || '').trim();
+  }
+
+  function riverReadySelectionsComplete() {
+    const boxBtn = qs('[data-rr-box-size] [aria-checked="true"]');
+    const styleBtn = qs('[data-rr-jig-style] [aria-checked="true"]');
+    if (!boxBtn || !styleBtn) return false;
+    if (isRiverReadyWalleye15Style(styleBtn.getAttribute('data-rr-value'))) return true;
+    return !!qs('[data-rr-weight] [aria-checked="true"]');
+  }
+
   function setLineNoteEnabled(enabled) {
     const note = qs('[data-line-note]');
     const wrap = qs('[data-line-note-wrap]');
@@ -106,14 +129,9 @@
 
       let lineNote = '';
       if (lineNoteRequired()) {
-        if (riverReadyPicker()) {
-          const boxBtn = qs('[data-rr-box-size] [aria-checked="true"]');
-          const styleBtn = qs('[data-rr-jig-style] [aria-checked="true"]');
-          const wtBtn = qs('[data-rr-weight] [aria-checked="true"]');
-          if (!boxBtn || !styleBtn || !wtBtn) {
-            showLineNoteError('Choose box size, jig style, and weight before adding to cart.');
-            return;
-          }
+        if (riverReadyPicker() && !riverReadySelectionsComplete()) {
+          showLineNoteError('Choose box size, jig style, and weight before adding to cart.');
+          return;
         }
         const noteEl = qs('[data-line-note]');
         lineNote = (noteEl && noteEl.value ? noteEl.value : '').trim();
@@ -125,8 +143,7 @@
         if (riverReadyPicker()) {
           const box = qs('[data-rr-box-size] [aria-checked="true"]').getAttribute('data-rr-value');
           const style = qs('[data-rr-jig-style] [aria-checked="true"]').getAttribute('data-rr-value');
-          const wtEl = qs('[data-rr-weight] [aria-checked="true"]');
-          const wt = (wtEl.getAttribute('data-rr-note') || wtEl.getAttribute('data-rr-value') || '').trim();
+          const wt = riverReadyWeightNote();
           lineNote = 'Box size: ' + box + '\nJig style: ' + style + '\nJig weight: ' + wt + '\n\n' + lineNote;
         }
         showLineNoteError('');
@@ -268,15 +285,23 @@
       return v || null;
     }
 
+    function weightPickerRequired() {
+      return state.jigStyle !== '' && !isRiverReadyWalleye15Style(state.jigStyle);
+    }
+
     function selectionsComplete() {
-      return !!(state.boxSize && state.jigStyle && state.weight);
+      if (!state.boxSize || !state.jigStyle) return false;
+      if (isRiverReadyWalleye15Style(state.jigStyle)) return true;
+      return !!state.weight;
     }
 
     function updateLineNotePlaceholder() {
       const noteEl = qs('[data-line-note]');
       if (!noteEl) return;
       if (!selectionsComplete()) {
-        noteEl.placeholder = 'Choose box size, jig style, and weight first…';
+        noteEl.placeholder = weightPickerRequired()
+          ? 'Choose box size, jig style, and weight first…'
+          : 'Choose box size and jig style first…';
       } else if (state.boxSize === 'Small') {
         noteEl.placeholder = 'List 4 colors (one per line), e.g. Fire Tiger, Purple Pearl…';
       } else {
@@ -298,6 +323,10 @@
       }
       const hint = qs('[data-line-note-hint]');
       if (hint) hint.hidden = selectionsComplete();
+      const weightWrap = qs('[data-rr-weight-wrap]');
+      if (weightWrap) {
+        weightWrap.hidden = !(state.jigStyle && weightPickerRequired());
+      }
       updateLineNotePlaceholder();
     }
 
@@ -306,8 +335,15 @@
       const val = btn.getAttribute('data-rr-value');
       if (!val) return;
       if (group.hasAttribute('data-rr-box-size')) state.boxSize = val;
-      else if (group.hasAttribute('data-rr-jig-style')) state.jigStyle = val;
-      else state.weight = val;
+      else if (group.hasAttribute('data-rr-jig-style')) {
+        state.jigStyle = val;
+        if (isRiverReadyWalleye15Style(val)) {
+          state.weight = '';
+          qsa('[data-rr-weight] [data-rr-value]').forEach((b) => {
+            b.setAttribute('aria-checked', 'false');
+          });
+        }
+      } else state.weight = val;
       qsa('[data-rr-value]', group).forEach((b) => {
         b.setAttribute('aria-checked', b === btn ? 'true' : 'false');
       });
