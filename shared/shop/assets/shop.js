@@ -236,12 +236,27 @@
           btn.setAttribute('aria-checked', current[name] === val ? 'true' : 'false');
         });
         const label = qs('[data-option-group="' + CSS.escape(name) + '"] [data-option-current]', picker);
-        if (label) label.textContent = current[name] || '';
+        if (label) label.textContent = current[name] || 'Choose…';
       });
 
       const complete = groups.every((name) => current[name]);
       const v = complete ? variations.find((x) => matches(x, current)) : null;
       applyVariation(v || null);
+      updateRiverReadyLineNotePrompt(current);
+    }
+
+    function updateRiverReadyLineNotePrompt(current) {
+      if (!lineNoteRequired()) return;
+      const noteEl = qs('[data-line-note]');
+      if (!noteEl) return;
+      const size = current && current['Box Size'] ? String(current['Box Size']) : '';
+      if (size === 'Small') {
+        noteEl.placeholder = 'List 4 colors (one per line), e.g. Fire Tiger, Purple Pearl…';
+      } else if (size === 'Large') {
+        noteEl.placeholder = 'List 8 colors (one per line), e.g. Fire Tiger, Purple Pearl…';
+      } else {
+        noteEl.placeholder = 'Choose box size first, then list your colors here…';
+      }
     }
 
     // Only ignore the duplicate pointerup+click pair for the SAME option.

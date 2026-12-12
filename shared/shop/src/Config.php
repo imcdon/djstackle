@@ -104,7 +104,7 @@ final class Config
 
         return new self(
             siteName: (string) ($cfg['site_name'] ?? 'Shop'),
-            siteUrl: rtrim((string) ($cfg['site_url'] ?? ''), '/'),
+            siteUrl: self::resolveSiteUrl($cfg),
             siteEmail: $siteEmail,
             ownerEmail: $ownerEmail,
             ownerEmailCc: $ownerEmailCc,
@@ -134,6 +134,33 @@ final class Config
             orderPrintHmacSecret: (string) ($cfg['order_print_hmac_secret'] ?? ''),
             adminTotpSecret: (string) ($cfg['admin_totp_secret'] ?? ''),
         );
+    }
+
+    /**
+     * Prefer the live request origin when shop-config still points at localhost
+     * (common when the server copy was never edited after deploy).
+     *
+     * @param array<string, mixed> $cfg
+     */
+    private static function resolveSiteUrl(array $cfg): string
+    {
+        $configured = rtrim((string) ($cfg['site_url'] ?? ''), '/');
+        $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
+        $isLocalHost = $host === ''
+            || str_contains($host, 'localhost')
+            || str_starts_with($host, '127.');
+
+        if (!$isLocalHost) {
+            $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+            $requestOrigin = $scheme . '://' . $host;
+            if ($configured === ''
+                || str_contains($configured, 'localhost')
+                || str_contains($configured, '127.0.0.1')) {
+                return rtrim($requestOrigin, '/');
+            }
+        }
+
+        return $configured;
     }
 
     public function isSandbox(): bool

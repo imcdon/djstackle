@@ -22,6 +22,7 @@ $root = dirname(__DIR__);
 
 return [
     'site_name' => "DJ's Tackle",
+    // Local dev URL; on djstackle.com set to https://djstackle.com (config.php also aligns this from $site_url).
     'site_url' => 'http://localhost/webstar-business-solutions/clients/djstackle',
     'site_email' => 'djstackle20@gmail.com', // public NAP / customer-facing
     'owner_email' => 'djstackle20@gmail.com', // primary To for owner alerts

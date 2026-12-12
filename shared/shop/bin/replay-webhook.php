@@ -8,7 +8,7 @@ declare(strict_types=1);
  */
 
 $payloadFile = $argv[1] ?? '';
-$clientRoot = $argv[2] ?? dirname(__DIR__, 2);
+$clientRoot = $argv[2] ?? dirname(__DIR__, 3) . '/djstackle';
 if (!is_file($payloadFile)) {
     fwrite(STDERR, "Usage: php replay-webhook.php payload.json [clientRoot]\n");
     exit(1);

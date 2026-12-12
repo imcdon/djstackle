@@ -620,11 +620,156 @@ final class Catalog
         }
         $product['options'] = json_decode((string) ($product['options_json'] ?? '[]'), true) ?: [];
         $product['variations'] = $this->variationsFor($product['id']);
+        $product = $this->enrichProductOptions($product);
         $product['images'] = $this->imagesFor($product['id']);
         $product['reviews'] = $this->approvedReviews($product['id']);
         $product['avg_rating'] = $this->avgRating($product['id']);
         $product['review_count'] = count($product['reviews']);
         return $product;
+    }
+
+    /**
+     * Ensure multi-axis option pickers (e.g. River Ready Box Size × Jig Style) when
+     * Square sync only stored combined variation names.
+     *
+     * @param array<string,mixed> $product
+     * @return array<string,mixed>
+     */
+    private function enrichProductOptions(array $product): array
+    {
+        $variations = $product['variations'] ?? [];
+        if (!is_array($variations) || $variations === []) {
+            return $product;
+        }
+
+        foreach ($variations as $i => $v) {
+            if (!is_array($v)) {
+                continue;
+            }
+            $opts = $v['option_values'] ?? [];
+            if (is_array($opts) && $opts !== []) {
+                continue;
+            }
+            $inferred = self::inferSplitVariationOptions((string) ($v['name'] ?? ''));
+            if ($inferred !== []) {
+                $variations[$i]['option_values'] = $inferred;
+            }
+        }
+        $product['variations'] = $variations;
+
+        $options = is_array($product['options'] ?? null) ? $product['options'] : [];
+        if (count($options) < 2) {
+            $built = self::buildOptionsFromVariations($variations);
+            if (count($built) >= 2) {
+                $product['options'] = $built;
+            } elseif ($options === []) {
+                $fromSeed = $this->seedOptionsForProduct($product);
+                if ($fromSeed !== []) {
+                    $product['options'] = $fromSeed;
+                }
+            }
+        }
+
+        return $product;
+    }
+
+    /**
+     * @return array<string,string>
+     */
+    private static function inferSplitVariationOptions(string $variationName): array
+    {
+        if (!str_contains($variationName, ' / ')) {
+            return [];
+        }
+        [$left, $right] = array_map('trim', explode(' / ', $variationName, 2));
+        if (!in_array($left, ['Small', 'Large'], true) || $right === '') {
+            return [];
+        }
+
+        return ['Box Size' => $left, 'Jig Style' => $right];
+    }
+
+    /**
+     * @param list<array<string,mixed>> $variations
+     * @return list<array{name:string,values:list<string>}>
+     */
+    private static function buildOptionsFromVariations(array $variations): array
+    {
+        $valuesByKey = [];
+        foreach ($variations as $v) {
+            if (!is_array($v)) {
+                continue;
+            }
+            $opts = $v['option_values'] ?? [];
+            if (!is_array($opts)) {
+                continue;
+            }
+            foreach ($opts as $name => $val) {
+                if (!is_string($name) || !is_scalar($val)) {
+                    continue;
+                }
+                $valuesByKey[$name][(string) $val] = true;
+            }
+        }
+
+        $preferredOrder = [
+            'Box Size' => ['Small', 'Large'],
+            'Jig Style' => ['Round Ball', 'Walleye', 'Walleye 1.5 oz'],
+        ];
+
+        $out = [];
+        foreach ($valuesByKey as $name => $vals) {
+            $keys = array_keys($vals);
+            if (isset($preferredOrder[$name])) {
+                $keys = array_values(array_filter(
+                    $preferredOrder[$name],
+                    static fn (string $v) => isset($vals[$v])
+                ));
+                foreach (array_keys($vals) as $extra) {
+                    if (!in_array($extra, $keys, true)) {
+                        $keys[] = $extra;
+                    }
+                }
+            } else {
+                sort($keys);
+            }
+            $out[] = ['name' => $name, 'values' => $keys];
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param array<string,mixed> $product
+     * @return list<array{name:string,values:list<string>}>
+     */
+    private function seedOptionsForProduct(array $product): array
+    {
+        $clientRoot = dirname($this->config->sqlitePath, 2);
+        try {
+            $listings = SeedCatalog::load($clientRoot);
+        } catch (\Throwable) {
+            return [];
+        }
+
+        $slug = (string) ($product['slug'] ?? '');
+        $nameKey = strtolower(trim((string) ($product['name'] ?? '')));
+        foreach ($listings as $listing) {
+            if (!is_array($listing)) {
+                continue;
+            }
+            $key = (string) ($listing['key'] ?? '');
+            if ($slug !== '' && $key !== '' && $key === $slug) {
+                $opts = $listing['options'] ?? [];
+                return is_array($opts) ? $opts : [];
+            }
+            if ($nameKey !== '' && strtolower(trim((string) ($listing['name'] ?? ''))) === $nameKey) {
+                $opts = $listing['options'] ?? [];
+                return is_array($opts) ? $opts : [];
+            }
+        }
+
+        return [];
     }
 
     public function getById(string $id): ?array

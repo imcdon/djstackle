@@ -112,20 +112,24 @@ $retail_stores = [
     ],
 ];
 
-$shop_config_file = __DIR__ . '/shop-config.php';
-if (!is_file($shop_config_file)) {
-    $shop_config_file = __DIR__ . '/shop-config.example.php';
-}
-$shop_config_path = $shop_config_file;
-
-$shopConfig = require dirname(__DIR__) . '/shared/shop/bootstrap.php';
-
 $host = strtolower((string) ($_SERVER['HTTP_HOST'] ?? ''));
 if (str_contains($host, 'localhost') || str_contains($host, '127.0.0.1')) {
     global $base_path;
     $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
     $site_url = $scheme . '://' . $host . ($base_path ?? '');
 }
+
+$shop_config_file = __DIR__ . '/shop-config.php';
+if (!is_file($shop_config_file)) {
+    $shop_config_file = __DIR__ . '/shop-config.example.php';
+}
+$shop_config_path = $shop_config_file;
+$shop_config = require $shop_config_file;
+if (is_array($shop_config)) {
+    $shop_config['site_url'] = rtrim($site_url, '/');
+}
+
+$shopConfig = require dirname(__DIR__) . '/shared/shop/bootstrap.php';
 
 if (!class_exists('Helpers', false)) {
     class_alias(\Webstar\Shop\Helpers::class, 'Helpers');

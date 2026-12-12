@@ -9,17 +9,16 @@ declare(strict_types=1);
  * seed/products.json. Creates categories, item options (Size, Color, …),
  * items with one variation per option combination, and sets stock counts.
  *
- * Usage (cwd = site root):
- *   php shared/shop/bin/seed-sandbox.php            # add/upsert
- *   php shared/shop/bin/seed-sandbox.php --replace  # delete existing items/options/categories first
+ * Usage (cwd = clients/djstackle):
+ *   php ../shared/shop/bin/seed-sandbox.php            # add/upsert
+ *   php ../shared/shop/bin/seed-sandbox.php --replace  # delete existing items/options/categories first
  *
  * Requires includes/shop-config.php with real token + location_id.
  */
 
 $clientRoot = getcwd();
 if (!is_file($clientRoot . '/seed/catalog.php') && !is_file($clientRoot . '/seed/products.json')) {
-    // shared/shop/bin → site root
-    $clientRoot = dirname(__DIR__, 2);
+    $clientRoot = dirname(__DIR__, 3) . '/djstackle';
 }
 
 $shop_config_path = is_file($clientRoot . '/includes/shop-config.php')

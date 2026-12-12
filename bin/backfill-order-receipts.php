@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Replace legacy DJ… order numbers with Square receipt_number.
+ * Replace legacy DJâ€¦ order numbers with Square receipt_number.
  *
  *   php bin/backfill-order-receipts.php
  *   php bin/backfill-order-receipts.php --yes
@@ -72,11 +72,11 @@ if ($refFilter !== null && $refFilter !== '') {
 }
 
 if ($candidates === []) {
-    echo "No legacy DJ… orders to backfill.\n";
+    echo "No legacy DJâ€¦ orders to backfill.\n";
     exit(0);
 }
 
-echo ($write ? 'WRITE' : 'DRY-RUN') . " — " . count($candidates) . " order(s)\n";
+echo ($write ? 'WRITE' : 'DRY-RUN') . " â€” " . count($candidates) . " order(s)\n";
 echo 'Database: ' . $shopConfig->sqlitePath . "\n\n";
 
 $updated = 0;
@@ -85,7 +85,7 @@ $skipped = 0;
 foreach ($candidates as $order) {
     $before = Orders::displayReference($order);
     $paymentId = trim((string) ($order['square_payment_id'] ?? ''));
-    echo "id={$order['id']} before={$before} payment=" . ($paymentId !== '' ? substr($paymentId, 0, 12) . '…' : '(none)') . "\n";
+    echo "id={$order['id']} before={$before} payment=" . ($paymentId !== '' ? substr($paymentId, 0, 12) . 'â€¦' : '(none)') . "\n";
 
     if ($paymentId === '') {
         echo "  SKIP: no square_payment_id\n";
@@ -102,7 +102,7 @@ foreach ($candidates as $order) {
         continue;
     }
 
-    echo "  ? {$after}" . ($write ? " (saved)\n" : " (would save)\n");
+    echo "  â†’ {$after}" . ($write ? " (saved)\n" : " (would save)\n");
     $updated++;
 }
 
