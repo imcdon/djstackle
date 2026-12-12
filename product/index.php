@@ -70,6 +70,17 @@ foreach ($variations as $v) {
     }
 }
 $requires_line_note = $shopConfig->requiresLineNote((string) ($product['slug'] ?? ''));
+$river_ready_custom_picker = ($product['slug'] ?? '') === 'river-ready-box' && $requires_line_note;
+$river_ready_box_sizes = ['Small', 'Large'];
+/** @var list<array{0:string,1:string}> label, line-note label (oz) */
+$river_ready_weights = [
+    ['3/8', '3/8 oz'],
+    ['1/2', '1/2 oz'],
+    ['5/8', '5/8 oz'],
+    ['3/4', '3/4 oz'],
+    ['1', '1 oz'],
+    ['1.5', '1.5 oz'],
+];
 // Force explicit option picks before color note / add-to-cart for note-required products.
 if ($requires_line_note) {
     $selected = null;
@@ -90,7 +101,8 @@ $og_type = 'product';
 $canonical_path = '/product/?slug=' . rawurlencode($product['slug']);
 $body_class = 'product-page';
 $body_attrs = 'data-product-id="' . Helpers::e($product['id']) . '"'
-    . ($requires_line_note ? ' data-line-note-required="1"' : '');
+    . ($requires_line_note ? ' data-line-note-required="1"' : '')
+    . ($river_ready_custom_picker ? ' data-river-ready-picker="1"' : '');
 $json_ld = [
     $seo->productJsonLd($product),
     $seo->breadcrumbJsonLd([
@@ -172,7 +184,26 @@ foreach ($variations as $v) {
         </div>
 
         <div class="product-options">
-          <?php if ($options && count($variations) > 1): ?>
+          <?php if ($river_ready_custom_picker): ?>
+            <div class="river-ready-picker" data-river-ready-picker-root>
+              <fieldset class="river-ready-field">
+                <legend>Box size</legend>
+                <div class="variation-list" role="radiogroup" aria-label="Box size" data-rr-box-size>
+                  <?php foreach ($river_ready_box_sizes as $size): ?>
+                    <button type="button" role="radio" data-rr-value="<?= Helpers::e($size) ?>" aria-checked="false"><?= Helpers::e($size) ?></button>
+                  <?php endforeach; ?>
+                </div>
+              </fieldset>
+              <fieldset class="river-ready-field">
+                <legend>Jig weight</legend>
+                <div class="variation-list river-ready-weights" role="radiogroup" aria-label="Jig weight" data-rr-weight>
+                  <?php foreach ($river_ready_weights as [$weightLabel, $weightNote]): ?>
+                    <button type="button" role="radio" data-rr-value="<?= Helpers::e($weightLabel) ?>" data-rr-note="<?= Helpers::e($weightNote) ?>" aria-checked="false"><?= Helpers::e($weightLabel) ?></button>
+                  <?php endforeach; ?>
+                </div>
+              </fieldset>
+            </div>
+          <?php elseif ($options && count($variations) > 1): ?>
             <div class="option-groups<?= $requires_line_note ? ' option-groups--flat' : '' ?>" data-option-picker>
               <?php foreach ($options as $opt): ?>
                 <details class="option-group option-dropdown" data-option-group="<?= Helpers::e($opt['name']) ?>"<?= $requires_line_note ? ' open' : '' ?>>
@@ -218,7 +249,7 @@ foreach ($variations as $v) {
               <p class="muted product-line-note-help">
                 Small boxes: list <strong>4 colors</strong> (5 jig heads + matching plastics per color); 10 stinger hooks included.
                 Large boxes: list <strong>8 colors</strong> (5 per color); 20 stinger hooks included.
-                Name each color clearly (weights optional). Example: Fire Tiger, Purple Pearl, Chartreuse, Glow White.
+                Name each color on its own line. Example: Fire Tiger, Purple Pearl, Chartreuse, Glow White.
               </p>
               <textarea
                 id="line_note"
@@ -229,11 +260,13 @@ foreach ($variations as $v) {
                 required
                 disabled
                 aria-disabled="true"
-                placeholder="List your colors here…"
+                placeholder="<?= $river_ready_custom_picker ? 'Choose box size and jig weight first…' : 'List your colors here…' ?>"
               ></textarea>
               <p class="flash err product-line-note-error" data-line-note-error hidden></p>
             </div>
-            <p class="muted product-line-note-hint" data-line-note-hint>Select a box size and jig style to enter your colors.</p>
+            <p class="muted product-line-note-hint" data-line-note-hint><?= $river_ready_custom_picker
+                ? 'Choose box size and jig weight above, then list your colors.'
+                : 'Select a box size and jig style to enter your colors.' ?></p>
           <?php endif; ?>
         </div>
 

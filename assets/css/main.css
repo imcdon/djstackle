@@ -2029,6 +2029,42 @@ body.product-page .product-qty input {
   width: 100%;
 }
 
+.river-ready-picker {
+  width: 100%;
+  text-align: left;
+  margin-bottom: 0.25rem;
+}
+.river-ready-field {
+  border: 0;
+  margin: 0 0 0.85rem;
+  padding: 0;
+}
+.river-ready-field legend {
+  font-weight: 700;
+  font-size: 0.95rem;
+  margin-bottom: 0.4rem;
+  padding: 0;
+}
+.river-ready-field .variation-list {
+  margin: 0;
+}
+.river-ready-weights {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(2.6rem, 1fr));
+  gap: 0.5rem;
+}
+.river-ready-weights button {
+  width: 100%;
+  justify-content: center;
+  text-align: center;
+  padding-inline: 0.35rem;
+}
+@media (max-width: 520px) {
+  .river-ready-weights {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
 .product-line-note {
   margin-top: 1rem;
   text-align: left;
