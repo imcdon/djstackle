@@ -99,7 +99,7 @@
       const qty = qs('[name="qty"]')?.value || addBtn.getAttribute('data-qty') || '1';
       if (!variationId) {
         if (riverReadyPicker()) {
-          showLineNoteError('Choose box size and jig weight before adding to cart.');
+          showLineNoteError('Choose box size, jig style, and weight before adding to cart.');
         }
         return;
       }
@@ -108,9 +108,10 @@
       if (lineNoteRequired()) {
         if (riverReadyPicker()) {
           const boxBtn = qs('[data-rr-box-size] [aria-checked="true"]');
+          const styleBtn = qs('[data-rr-jig-style] [aria-checked="true"]');
           const wtBtn = qs('[data-rr-weight] [aria-checked="true"]');
-          if (!boxBtn || !wtBtn) {
-            showLineNoteError('Choose box size and jig weight before adding to cart.');
+          if (!boxBtn || !styleBtn || !wtBtn) {
+            showLineNoteError('Choose box size, jig style, and weight before adding to cart.');
             return;
           }
         }
@@ -123,9 +124,10 @@
         }
         if (riverReadyPicker()) {
           const box = qs('[data-rr-box-size] [aria-checked="true"]').getAttribute('data-rr-value');
+          const style = qs('[data-rr-jig-style] [aria-checked="true"]').getAttribute('data-rr-value');
           const wtEl = qs('[data-rr-weight] [aria-checked="true"]');
           const wt = (wtEl.getAttribute('data-rr-note') || wtEl.getAttribute('data-rr-value') || '').trim();
-          lineNote = 'Box size: ' + box + '\nJig weight: ' + wt + '\n\n' + lineNote;
+          lineNote = 'Box size: ' + box + '\nJig style: ' + style + '\nJig weight: ' + wt + '\n\n' + lineNote;
         }
         showLineNoteError('');
       }
@@ -141,7 +143,7 @@
           const noteEl = qs('[data-line-note]');
           if (noteEl) noteEl.value = '';
           if (riverReadyPicker()) {
-            qsa('[data-rr-box-size] [data-rr-value], [data-rr-weight] [data-rr-value]').forEach((b) => {
+            qsa('[data-rr-box-size] [data-rr-value], [data-rr-jig-style] [data-rr-value], [data-rr-weight] [data-rr-value]').forEach((b) => {
               b.setAttribute('aria-checked', 'false');
             });
             applyVariation(null);
@@ -234,7 +236,7 @@
     });
   });
 
-  // River Ready: simple box size + jig weight chips (not Square option dropdowns).
+  // River Ready: box size + jig style (Square SKU) + jig weight + colors.
   (function initRiverReadyPicker() {
     if (!riverReadyPicker()) return;
     const root = qs('[data-river-ready-picker-root]');
@@ -243,39 +245,38 @@
     let variations = [];
     try { variations = JSON.parse(dataEl.textContent || '[]'); } catch (_) { return; }
 
-    const state = { boxSize: '', weight: '' };
+    const state = { boxSize: '', jigStyle: '', weight: '' };
 
-    function jigStyleForWeight(weight) {
-      const w = String(weight).replace(/\s*oz$/i, '').trim();
-      return w === '1.5' ? 'Walleye 1.5 oz' : 'Walleye';
-    }
-
-    function findVariation(boxSize, weight) {
-      if (!boxSize || !weight) return null;
-      const style = jigStyleForWeight(weight);
+    function findVariation(boxSize, jigStyle) {
+      if (!boxSize || !jigStyle) return null;
       let v = variations.find((x) => {
         const o = x.options || {};
-        return o['Box Size'] === boxSize && o['Jig Style'] === style;
+        return o['Box Size'] === boxSize && o['Jig Style'] === jigStyle;
       });
       if (!v) {
         v = variations.find((x) => {
           if (x.sold_out) return false;
           const n = (x.name || '').toLowerCase();
           const boxOk = n.includes(boxSize.toLowerCase());
-          const styleOk = style === 'Walleye 1.5 oz'
-            ? n.includes('1.5')
-            : (n.includes('walleye') && !n.includes('1.5'));
+          const styleKey = jigStyle.toLowerCase();
+          const styleOk = styleKey.includes('round')
+            ? n.includes('round')
+            : (styleKey.includes('1.5') ? n.includes('1.5') : n.includes('walleye') && !n.includes('1.5') && !n.includes('round'));
           return boxOk && styleOk;
         });
       }
       return v || null;
     }
 
+    function selectionsComplete() {
+      return !!(state.boxSize && state.jigStyle && state.weight);
+    }
+
     function updateLineNotePlaceholder() {
       const noteEl = qs('[data-line-note]');
       if (!noteEl) return;
-      if (!state.boxSize || !state.weight) {
-        noteEl.placeholder = 'Choose box size and jig weight first…';
+      if (!selectionsComplete()) {
+        noteEl.placeholder = 'Choose box size, jig style, and weight first…';
       } else if (state.boxSize === 'Small') {
         noteEl.placeholder = 'List 4 colors (one per line), e.g. Fire Tiger, Purple Pearl…';
       } else {
@@ -284,10 +285,19 @@
     }
 
     function refresh() {
-      const v = findVariation(state.boxSize, state.weight);
+      const skuReady = state.boxSize && state.jigStyle;
+      const v = skuReady ? findVariation(state.boxSize, state.jigStyle) : null;
+      const enableNote = selectionsComplete() && v && !v.sold_out;
       applyVariation(v || null);
+      if (lineNoteRequired()) {
+        setLineNoteEnabled(enableNote);
+      }
+      const add = qs('[data-add-to-cart]');
+      if (add) {
+        add.disabled = !enableNote;
+      }
       const hint = qs('[data-line-note-hint]');
-      if (hint) hint.hidden = !!(state.boxSize && state.weight);
+      if (hint) hint.hidden = selectionsComplete();
       updateLineNotePlaceholder();
     }
 
@@ -296,6 +306,7 @@
       const val = btn.getAttribute('data-rr-value');
       if (!val) return;
       if (group.hasAttribute('data-rr-box-size')) state.boxSize = val;
+      else if (group.hasAttribute('data-rr-jig-style')) state.jigStyle = val;
       else state.weight = val;
       qsa('[data-rr-value]', group).forEach((b) => {
         b.setAttribute('aria-checked', b === btn ? 'true' : 'false');
@@ -310,6 +321,12 @@
         selectInGroup(qs('[data-rr-box-size]'), boxBtn);
         return;
       }
+      const styleBtn = e.target.closest('[data-rr-jig-style] [data-rr-value]');
+      if (styleBtn) {
+        e.preventDefault();
+        selectInGroup(qs('[data-rr-jig-style]'), styleBtn);
+        return;
+      }
       const wtBtn = e.target.closest('[data-rr-weight] [data-rr-value]');
       if (wtBtn) {
         e.preventDefault();
@@ -319,6 +336,7 @@
 
     document.addEventListener('river-ready-reset', () => {
       state.boxSize = '';
+      state.jigStyle = '';
       state.weight = '';
       updateLineNotePlaceholder();
       const hint = qs('[data-line-note-hint]');

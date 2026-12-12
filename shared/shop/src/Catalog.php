@@ -621,6 +621,15 @@ final class Catalog
         $product['options'] = json_decode((string) ($product['options_json'] ?? '[]'), true) ?: [];
         $product['variations'] = $this->variationsFor($product['id']);
         $product = $this->enrichProductOptions($product);
+        foreach ($product['options'] as $i => $opt) {
+            if (!is_array($opt) || !isset($opt['name'], $opt['values']) || !is_array($opt['values'])) {
+                continue;
+            }
+            $product['options'][$i]['values'] = Helpers::sortOptionValues(
+                (string) $opt['name'],
+                array_map('strval', $opt['values']),
+            );
+        }
         $product['images'] = $this->imagesFor($product['id']);
         $product['reviews'] = $this->approvedReviews($product['id']);
         $product['avg_rating'] = $this->avgRating($product['id']);
@@ -712,27 +721,9 @@ final class Catalog
             }
         }
 
-        $preferredOrder = [
-            'Box Size' => ['Small', 'Large'],
-            'Jig Style' => ['Round Ball', 'Walleye', 'Walleye 1.5 oz'],
-        ];
-
         $out = [];
         foreach ($valuesByKey as $name => $vals) {
-            $keys = array_keys($vals);
-            if (isset($preferredOrder[$name])) {
-                $keys = array_values(array_filter(
-                    $preferredOrder[$name],
-                    static fn (string $v) => isset($vals[$v])
-                ));
-                foreach (array_keys($vals) as $extra) {
-                    if (!in_array($extra, $keys, true)) {
-                        $keys[] = $extra;
-                    }
-                }
-            } else {
-                sort($keys);
-            }
+            $keys = Helpers::sortOptionValues($name, array_keys($vals));
             $out[] = ['name' => $name, 'values' => $keys];
         }
 

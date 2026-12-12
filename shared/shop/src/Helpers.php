@@ -47,4 +47,50 @@ final class Helpers
         }
         return ['label' => 'In stock', 'class' => 'in-stock', 'state' => 'in_stock'];
     }
+
+    /**
+     * Storefront order for variation option values (weights, box size, jig style).
+     *
+     * @param list<string> $values
+     * @return list<string>
+     */
+    public static function sortOptionValues(string $optionName, array $values): array
+    {
+        $preferred = [
+            'Size' => ['3/8 oz', '1/2 oz', '5/8 oz', '3/4 oz', '1 oz', '1.5 oz'],
+            'Box Size' => ['Small', 'Large'],
+            'Jig Style' => ['Round Ball', 'Walleye', 'Walleye 1.5 oz'],
+        ];
+        $order = $preferred[$optionName] ?? null;
+        if ($order === null) {
+            $sorted = $values;
+            sort($sorted);
+            return array_values($sorted);
+        }
+        $set = array_fill_keys($values, true);
+        $out = array_values(array_filter($order, static fn (string $v) => isset($set[$v])));
+        foreach ($values as $v) {
+            if (!in_array($v, $out, true)) {
+                $out[] = $v;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * River Ready + jig product weight chips: label on the button, full text for line notes.
+     *
+     * @return list<array{0:string,1:string}>
+     */
+    public static function jigWeightChipOptions(): array
+    {
+        return [
+            ['3/8', '3/8 oz'],
+            ['1/2', '1/2 oz'],
+            ['5/8', '5/8 oz'],
+            ['3/4', '3/4 oz'],
+            ['1', '1 oz'],
+            ['1.5', '1.5 oz'],
+        ];
+    }
 }

@@ -72,15 +72,8 @@ foreach ($variations as $v) {
 $requires_line_note = $shopConfig->requiresLineNote((string) ($product['slug'] ?? ''));
 $river_ready_custom_picker = ($product['slug'] ?? '') === 'river-ready-box' && $requires_line_note;
 $river_ready_box_sizes = ['Small', 'Large'];
-/** @var list<array{0:string,1:string}> label, line-note label (oz) */
-$river_ready_weights = [
-    ['3/8', '3/8 oz'],
-    ['1/2', '1/2 oz'],
-    ['5/8', '5/8 oz'],
-    ['3/4', '3/4 oz'],
-    ['1', '1 oz'],
-    ['1.5', '1.5 oz'],
-];
+$river_ready_jig_styles = ['Round Ball', 'Walleye', 'Walleye 1.5 oz'];
+$river_ready_weights = Helpers::jigWeightChipOptions();
 // Force explicit option picks before color note / add-to-cart for note-required products.
 if ($requires_line_note) {
     $selected = null;
@@ -195,6 +188,14 @@ foreach ($variations as $v) {
                 </div>
               </fieldset>
               <fieldset class="river-ready-field">
+                <legend>Jig style</legend>
+                <div class="variation-list" role="radiogroup" aria-label="Jig style" data-rr-jig-style>
+                  <?php foreach ($river_ready_jig_styles as $style): ?>
+                    <button type="button" role="radio" data-rr-value="<?= Helpers::e($style) ?>" aria-checked="false"><?= Helpers::e($style) ?></button>
+                  <?php endforeach; ?>
+                </div>
+              </fieldset>
+              <fieldset class="river-ready-field">
                 <legend>Jig weight</legend>
                 <div class="variation-list river-ready-weights" role="radiogroup" aria-label="Jig weight" data-rr-weight>
                   <?php foreach ($river_ready_weights as [$weightLabel, $weightNote]): ?>
@@ -212,7 +213,7 @@ foreach ($variations as $v) {
                     <span class="muted option-dropdown-value" data-option-current><?= Helpers::e($selected['option_values'][$opt['name']] ?? 'Choose…') ?></span>
                   </summary>
                   <div class="variation-list option-dropdown-panel" role="radiogroup" aria-label="<?= Helpers::e($opt['name']) ?>">
-                    <?php foreach ($opt['values'] as $val): ?>
+                    <?php foreach (Helpers::sortOptionValues((string) $opt['name'], array_map('strval', $opt['values'])) as $val): ?>
                       <button type="button" role="radio"
                         data-option-name="<?= Helpers::e($opt['name']) ?>"
                         data-option-value="<?= Helpers::e($val) ?>"
@@ -260,12 +261,12 @@ foreach ($variations as $v) {
                 required
                 disabled
                 aria-disabled="true"
-                placeholder="<?= $river_ready_custom_picker ? 'Choose box size and jig weight first…' : 'List your colors here…' ?>"
+                placeholder="<?= $river_ready_custom_picker ? 'Choose box size, jig style, and weight first…' : 'List your colors here…' ?>"
               ></textarea>
               <p class="flash err product-line-note-error" data-line-note-error hidden></p>
             </div>
             <p class="muted product-line-note-hint" data-line-note-hint><?= $river_ready_custom_picker
-                ? 'Choose box size and jig weight above, then list your colors.'
+                ? 'Choose box size, jig style, and weight above, then list your colors.'
                 : 'Select a box size and jig style to enter your colors.' ?></p>
           <?php endif; ?>
         </div>
