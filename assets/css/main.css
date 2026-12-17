@@ -813,10 +813,22 @@ body.show-modal-open { overflow: hidden; }
   border-top: 1px solid rgba(255, 255, 255, 0.14);
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
   font-size: .9rem;
   color: var(--steel);
+}
+.footer-powered {
+  margin-left: auto;
+  color: var(--steel);
+}
+.footer-powered a {
+  color: var(--fog);
+  text-decoration: none;
+}
+.footer-powered a:hover {
+  color: var(--chartreuse);
 }
 
 /* —— Inner pages —— */

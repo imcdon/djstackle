@@ -12,6 +12,9 @@ $site_tagline = 'Home of the Chip-Free Jig — plus River Ready boxes, Arctic Sp
 $site_description = "DJ's Tackle is the home of the Chip-Free Jig — hand-painted walleye jig heads from Sterling Heights, MI. River Ready boxes, stinger hooks, bottom bouncers, and Arctic Spinners.";
 $company_name = "DJ's Tackle LLC";
 
+$powered_by_label = 'Webstar Business Services';
+$powered_by_url = 'https://www.webstarbusinessservices.com/';
+
 /** Flagship product slug after Square rename (legacy: walleye-jigs-2-pack). */
 $chip_free_jig_slug = 'chip-free-walleye-jigs-2-pack';
 $chip_free_jig_slug_legacy = 'walleye-jigs-2-pack';

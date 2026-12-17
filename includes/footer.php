@@ -40,6 +40,7 @@ declare(strict_types=1);
     </div>
     <div class="container footer-bottom">
         <span>&copy; <?= date('Y') ?> <?= \Webstar\Shop\Helpers::e($company_name) ?></span>
+        <span class="footer-powered">Powered by <a href="<?= \Webstar\Shop\Helpers::e($powered_by_url ?? 'https://www.webstarbusinessservices.com/') ?>" rel="noopener noreferrer"><?= \Webstar\Shop\Helpers::e($powered_by_label ?? 'Webstar Business Services') ?></a></span>
         <?php if (!empty($shopConfig) && $shopConfig->demoMode): ?>
             <span class="demo-pill">Demo mode — Square sandbox not connected</span>
         <?php endif; ?>
@@ -67,6 +68,9 @@ declare(strict_types=1);
 </script>
 <?php
   $shop_js = dirname(__DIR__) . '/shared/shop/assets/shop.js';
+  if (!is_file($shop_js)) {
+      $shop_js = dirname(__DIR__) . '/shared/shop/assets/shop.js';
+  }
   $main_js = dirname(__DIR__) . '/assets/js/main.js';
   $shop_js_v = is_file($shop_js) ? (string) filemtime($shop_js) : '1';
   $main_js_v = is_file($main_js) ? (string) filemtime($main_js) : '1';
