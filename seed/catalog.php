@@ -124,7 +124,7 @@ return [
                 '1.5 oz' => 375,
             ],
         ],
-        'quantity' => 25,
+        'quantity' => 500,
         'sku_prefix' => 'DJT-WJ',
     ],
     [
@@ -145,7 +145,7 @@ return [
                 '6 oz' => 400, '8 oz' => 400,
             ],
         ],
-        'quantity' => 50,
+        'quantity' => 500,
         'sku_prefix' => 'DJT-BB',
     ],
     [
@@ -163,7 +163,7 @@ return [
             'Blade Size' => ['Size 4', 'Size 5', 'Size 6'],
         ],
         'price_cents' => 375,
-        'quantity' => 25,
+        'quantity' => 500,
         'sku_prefix' => 'DJT-CH',
     ],
     [
@@ -182,7 +182,7 @@ return [
         'price_by' => [
             'Style' => ['Plain' => 1000, 'With Glow Bead' => 1100],
         ],
-        'quantity' => 25,
+        'quantity' => 500,
         'sku_prefix' => 'DJT-SH',
     ],
     [
@@ -201,7 +201,7 @@ return [
         'price_by' => [
             'Finish' => ['Standard' => 600, 'Glow' => 630],
         ],
-        'quantity' => 25,
+        'quantity' => 500,
         'sku_prefix' => 'DJT-AS',
     ],
     [
@@ -228,7 +228,7 @@ return [
             'Large / Walleye' => 9500,
             'Large / Walleye 1.5 oz' => 10000,
         ],
-        'quantity' => 25,
+        'quantity' => 500,
         'sku_prefix' => 'DJT-RRB',
     ],
 ];
