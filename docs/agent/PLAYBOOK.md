@@ -14,6 +14,7 @@ Use after [CORE.md](CORE.md) and [ARCHITECTURE.md](ARCHITECTURE.md). Deep ops: [
 |-------------|-----------------|-------|
 | Local demo (no Square) | Copy example → `shop-config.php` with `REPLACE_ME` token; `php bin/seed-local.php` | Seeding production Square |
 | Square catalog sync | `php bin/sync-catalog.php`; seed via `shared/shop/bin/seed-sandbox.php --replace` **only** when catalog empty | `--replace` on a live managed catalog |
+| Seed price changes (live) | Edit `seed/catalog.php` → `php bin/export-products-csv.php` → on server `php bin/sync-prices-from-seed.php` | Re-seeding or `--replace` on managed catalog |
 | Jig color images | `seed/catalog.php` + `assets/img/products/jigs/` → `php bin/sync-product-images.php` | Random image renames without catalog map |
 | Ecwid / CDN image import | `bin/import-product-images.php`, then `bin/upload-product-images-to-square.php`, then sync | Committing huge dumps outside `seed/images/` without need |
 | Pre-flight / cutover checks | `php bin/production-ready-check.php`, `php bin/check-square-config.php`, sandbox `php bin/e2e-smoke.php` | Hardcoding secrets into docs |
