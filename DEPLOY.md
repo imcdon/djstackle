@@ -101,8 +101,8 @@ Do **not** run `seed-sandbox.php --replace` on a live managed catalog just to re
 ## Changing prices (jigs or anything else)
 
 1. Edit **`seed/catalog.php`** (`price_by` / `price_cents`).
-2. Regenerate: `php bin/export-products-csv.php` → upload **`seed/products-square-import-from-seed.csv`** (prices + qty + location columns).
-3. Import that file in **Square Dashboard** (or edit prices in Square directly). If the location name is wrong, edit **`seed/square-import.php`** to match your Square export header, then re-export.
+2. Regenerate: `php bin/export-products-csv.php` → upload **`seed/products-square-import.csv`** or **`seed/products-square-import.xlsx`** (matches `square-item-import-template.xlsx`).
+3. Import in **Square Dashboard** → **Modify Item Library**. Location qty column is **`New Quantity DJS Tackle LLC`** (set in **`seed/square-import.php`** if your template differs).
 4. **`https://djstackle.com/admin/`** → **Sync from Square** so the site matches.
 
 **Sold out after importing `products-square-import.csv`?** That file uses a generic `New Quantity` column — Square expects **`New Quantity [your location name]`** exactly as in **Actions → Export library**. The import updates prices but often **drops stock**, so everything looks sold out.
