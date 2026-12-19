@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Push stock quantities to Square for every synced variation.
  *
  * Quantities come from seed/catalog.php (matched by SKU);
- * anything unmatched falls back to --default (25).
+ * anything unmatched falls back to --default (500).
  *
  *   php bin/set-inventory.php            # use CSV qtys
  *   php bin/set-inventory.php --qty=40   # force every variation to 40
@@ -36,7 +36,7 @@ if ($shopConfig->demoMode) {
 
 $opts = getopt('', ['qty::', 'default::']);
 $forceQty = isset($opts['qty']) && $opts['qty'] !== false ? (int) $opts['qty'] : null;
-$defaultQty = isset($opts['default']) && $opts['default'] !== false ? (int) $opts['default'] : 25;
+$defaultQty = isset($opts['default']) && $opts['default'] !== false ? (int) $opts['default'] : 500;
 
 // SKU → qty from the seed catalog
 $skuQty = [];

@@ -11,6 +11,9 @@ declare(strict_types=1);
  *
  * Note: the preferred way to load Square is bin/seed-sandbox.php (API); this CSV
  * is a fallback for manual Dashboard import.
+ *
+ * Stock on import: Square usually ignores a plain "New Quantity" header — use
+ * bin/merge-seed-into-square-export.php on a Dashboard export, or php bin/set-inventory.php on the server.
  */
 
 $root = dirname(__DIR__);

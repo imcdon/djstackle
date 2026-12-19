@@ -105,6 +105,11 @@ Do **not** run `seed-sandbox.php --replace` on a live managed catalog just to re
 3. Import that file in **Square Dashboard** (or edit prices in Square directly).
 4. **`https://djstackle.com/admin/`** → **Sync from Square** so the site matches.
 
+**Sold out after importing `products-square-import.csv`?** That file uses a generic `New Quantity` column — Square expects **`New Quantity [your location name]`** exactly as in **Actions → Export library**. The import updates prices but often **drops stock**, so everything looks sold out.
+
+- **Fastest fix (one command on the server):** `php bin/set-inventory.php` — pushes quantities from `seed/catalog.php` to Square via the API (currently **500** per SKU).
+- **Spreadsheet fix:** Export library from Square → `php bin/merge-seed-into-square-export.php your-export.csv` → import the `*-from-seed.csv` with **Modify Item Library**.
+
 Live checkout reads **Square**, not the seed file. Blank **Token** columns in the repo CSV are normal; use Square’s **Modify** import if you are updating an existing library (often after exporting from Square first so tokens match).
 
 ## Site / Ecwid reviews (SQLite)
