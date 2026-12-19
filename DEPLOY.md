@@ -98,6 +98,15 @@ Flagship item must be named exactly **Chip-Free Walleye Jigs (2 pack)** in Squar
 
 Do **not** run `seed-sandbox.php --replace` on a live managed catalog just to rename — edit the existing Square item.
 
+## Changing prices (jigs or anything else)
+
+1. Edit **`seed/catalog.php`** (`price_by` / `price_cents`).
+2. Regenerate: `php bin/export-products-csv.php` → **`seed/products-square-import.csv`**.
+3. Import that file in **Square Dashboard** (or edit prices in Square directly).
+4. **`https://djstackle.com/admin/`** → **Sync from Square** so the site matches.
+
+Live checkout reads **Square**, not the seed file. Blank **Token** columns in the repo CSV are normal; use Square’s **Modify** import if you are updating an existing library (often after exporting from Square first so tokens match).
+
 ## Site / Ecwid reviews (SQLite)
 
 One-time on the server (after catalog sync so product IDs exist):
